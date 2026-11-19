@@ -38,6 +38,7 @@ import {
   SidebarMenuSubButton,
   SidebarSeparator,
   SidebarRail,
+  SidebarTrigger,
 } from "@/components/ui/sidebar";
 import type { Profile } from "@/utils/profile";
 import { GAME_MODE_LABELS, GAME_MODES, type GameMode } from "@/utils/gameMode";
@@ -296,8 +297,8 @@ export function AppSidebar({
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
-        <div className="flex flex-col gap-3 px-2 py-2">
-          <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-col gap-3 px-2 py-2 group-data-[collapsible=icon]:px-0">
+          <div className="flex items-center gap-2 group-data-[collapsible=icon]:flex-col">
             <a
               href="/"
               onClick={(event) => {
@@ -317,6 +318,7 @@ export function AppSidebar({
             <span className="rounded-full border border-sidebar-border/60 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.2em] text-sidebar-foreground/70 group-data-[collapsible=icon]:hidden">
               Beta
             </span>
+            <SidebarTrigger className="ml-auto group-data-[collapsible=icon]:ml-0" />
           </div>
           <div className="group-data-[collapsible=icon]:hidden text-[11px] leading-relaxed text-muted-foreground">
             Report bugs on{" "}
@@ -1018,10 +1020,10 @@ export function AppSidebar({
                 <SidebarMenuButton
                   isActive={viewMode === "kord-breach"}
                   onClick={() => onSetViewMode("kord-breach")}
-                  tooltip="Kord Breach planner"
+                  tooltip="Season perk calc"
                 >
                   <Scale />
-                  <span>Kord Breach planner</span>
+                  <span>Season perk calc</span>
                   <NavigationStatus tone="green">New</NavigationStatus>
                 </SidebarMenuButton>
               </SidebarMenuItem>

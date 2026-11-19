@@ -1,25 +1,184 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_KORD_BREACH_SEASON_ID,
+  findKordBreachSeasonBySlug,
+  getSeasonPerksPath,
   KORD_BREACH_ALL_MODIFIERS,
   KORD_BREACH_GLOBAL_MODIFIERS,
   KORD_BREACH_NEGATIVE_MODIFIERS,
   KORD_BREACH_PERSONAL_MODIFIERS,
   KORD_BREACH_POSITIVE_MODIFIERS,
+  KORD_BREACH_SEASONS,
+  UNTAR_CONTROL_ALL_MODIFIERS,
+  UNTAR_CONTROL_GLOBAL_MODIFIERS,
+  UNTAR_CONTROL_NEGATIVE_MODIFIERS,
+  UNTAR_CONTROL_PERSONAL_MODIFIERS,
+  UNTAR_CONTROL_POSITIVE_MODIFIERS,
 } from "@/data/kordBreachModifiers";
 import {
+  KORD_BREACH_RANDOM_BLACKLIST_STORAGE_KEY,
+  KORD_BREACH_STORAGE_KEY,
   calculateKordBreachBalance,
   createRandomKordBreachBuild,
   findExactKordBreachSuggestions,
   formatKordBreachBuildSummary,
+  getKordBreachIconSlug,
+  getKordBreachSeasonStorageKeys,
   getKordBreachSelectedModifiers,
   getKordBreachStatus,
   parseStoredKordBreachLayout,
   parseStoredKordBreachRandomBlacklist,
+  parseStoredKordBreachSeason,
   parseStoredKordBreachSelection,
   serializeKordBreachRandomBlacklist,
   serializeKordBreachSelection,
   tokenizeKordBreachEffect,
 } from "@/utils/kordBreach";
+
+const findUntar = (id: string) =>
+  UNTAR_CONTROL_PERSONAL_MODIFIERS.find((modifier) => modifier.id === id);
+
+describe("UNTAR Control (Season 2) modifier data", () => {
+  it("contains the announced global and personal modifier counts", () => {
+    expect(UNTAR_CONTROL_GLOBAL_MODIFIERS).toHaveLength(6);
+    expect(UNTAR_CONTROL_POSITIVE_MODIFIERS).toHaveLength(31);
+    expect(UNTAR_CONTROL_NEGATIVE_MODIFIERS).toHaveLength(25);
+    expect(UNTAR_CONTROL_ALL_MODIFIERS).toHaveLength(62);
+  });
+
+  it("uses unique ids and correctly signed personal values", () => {
+    const ids = UNTAR_CONTROL_ALL_MODIFIERS.map((modifier) => modifier.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(
+      UNTAR_CONTROL_POSITIVE_MODIFIERS.every((modifier) => modifier.points < 0),
+    ).toBe(true);
+    expect(
+      UNTAR_CONTROL_NEGATIVE_MODIFIERS.every((modifier) => modifier.points > 0),
+    ).toBe(true);
+    expect(
+      UNTAR_CONTROL_GLOBAL_MODIFIERS.every((modifier) => modifier.points === 0),
+    ).toBe(true);
+  });
+
+  it("matches the announced headline values", () => {
+    expect(findUntar("kappa-protocol")?.points).toBe(-8);
+    expect(findUntar("average")?.points).toBe(-8);
+    expect(findUntar("no-flea-market")?.points).toBe(8);
+    expect(findUntar("incompetent")?.points).toBe(8);
+    expect(findUntar("no-love-from-fence")).toMatchObject({
+      points: 2,
+      effects: ["Start with Fence reputation at -7.0"],
+    });
+    expect(findUntar("heavyweight")).toMatchObject({
+      points: -2,
+      effects: [
+        "Movement speed is reduced by 5%",
+        "Maximum carry weight is increased by 30 kg (Overweight threshold increased by 5 kg)",
+      ],
+    });
+  });
+
+  it("has an icon file for every modifier in every season", () => {
+    const iconDir = path.resolve(process.cwd(), "public/kord-breach/icons");
+    const missing = KORD_BREACH_SEASONS.flatMap((season) => [
+      ...season.globalModifiers,
+      ...season.personalModifiers,
+    ])
+      .map((modifier) => getKordBreachIconSlug(modifier.id))
+      .filter((slug) => !existsSync(path.join(iconDir, `${slug}.png`)));
+    expect(missing).toEqual([]);
+  });
+});
+
+describe("Kord Breach seasons", () => {
+  it("defaults to Season 2 and restores a stored season", () => {
+    expect(DEFAULT_KORD_BREACH_SEASON_ID).toBe("season-2");
+    expect(parseStoredKordBreachSeason(null)).toBe("season-2");
+    expect(parseStoredKordBreachSeason("season-9")).toBe("season-2");
+    expect(parseStoredKordBreachSeason("season-1")).toBe("season-1");
+  });
+
+  it("maps seasons to /Season-Perks URLs and back", () => {
+    expect(getSeasonPerksPath("season-2")).toBe("/Season-Perks/UNTAR-Control");
+    expect(getSeasonPerksPath("season-1")).toBe("/Season-Perks/Kord-Breach");
+    expect(findKordBreachSeasonBySlug("untar-control")).toBe("season-2");
+    expect(findKordBreachSeasonBySlug("Kord-Breach")).toBe("season-1");
+    expect(findKordBreachSeasonBySlug("season-3")).toBeUndefined();
+    expect(findKordBreachSeasonBySlug(undefined)).toBeUndefined();
+  });
+
+  it("keeps Season 1 on its original storage keys", () => {
+    expect(getKordBreachSeasonStorageKeys("season-1")).toEqual({
+      selection: KORD_BREACH_STORAGE_KEY,
+      randomBlacklist: KORD_BREACH_RANDOM_BLACKLIST_STORAGE_KEY,
+    });
+    const season2 = getKordBreachSeasonStorageKeys("season-2");
+    expect(season2.selection).not.toBe(KORD_BREACH_STORAGE_KEY);
+    expect(season2.randomBlacklist).not.toBe(
+      KORD_BREACH_RANDOM_BLACKLIST_STORAGE_KEY,
+    );
+  });
+
+  it("round-trips Season 2-only ids and rejects them for Season 1", () => {
+    const ids = ["lockpicker", "deadline", "juice-time"];
+    const stored = serializeKordBreachSelection(
+      ids,
+      UNTAR_CONTROL_PERSONAL_MODIFIERS,
+    );
+
+    expect(
+      parseStoredKordBreachSelection(stored, UNTAR_CONTROL_PERSONAL_MODIFIERS),
+    ).toEqual(ids);
+    expect(parseStoredKordBreachSelection(stored)).toEqual(["juice-time"]);
+  });
+
+  it("uses Season 2 point values for balance and suggestions", () => {
+    const selected = getKordBreachSelectedModifiers(
+      ["kappa-protocol", "no-flea-market"],
+      UNTAR_CONTROL_PERSONAL_MODIFIERS,
+    );
+    expect(calculateKordBreachBalance(selected).balance).toBe(0);
+
+    const suggestions = findExactKordBreachSuggestions(
+      ["lockpicker"],
+      3,
+      UNTAR_CONTROL_PERSONAL_MODIFIERS,
+    );
+    expect(suggestions.length).toBeGreaterThan(0);
+    expect(
+      suggestions.every(
+        (match) =>
+          calculateKordBreachBalance([findUntar("lockpicker")!, ...match])
+            .balance === 0,
+      ),
+    ).toBe(true);
+  });
+
+  it("builds a balanced random Season 2 build", () => {
+    const build = createRandomKordBreachBuild(
+      [],
+      () => 0.42,
+      UNTAR_CONTROL_PERSONAL_MODIFIERS,
+    );
+    expect(build.length).toBeGreaterThan(0);
+    expect(calculateKordBreachBalance(build).balance).toBe(0);
+  });
+
+  it("labels the copied build with the season", () => {
+    const summary = formatKordBreachBuildSummary(
+      getKordBreachSelectedModifiers(
+        ["lockpicker", "unlucky"],
+        UNTAR_CONTROL_PERSONAL_MODIFIERS,
+      ),
+      "https://example.com/Kord-Breach",
+      "UNTAR Control Season 2",
+    );
+    expect(summary).toMatch(/^UNTAR Control Season 2 build/);
+    expect(summary).toContain("Lockpicker (-1)");
+  });
+});
 
 describe("Kord Breach modifier data", () => {
   it("contains the announced global and personal modifier counts", () => {
@@ -209,11 +368,11 @@ describe("Kord Breach saved builds", () => {
 });
 
 describe("Kord Breach saved layout", () => {
-  it("restores supported layouts and defaults unknown values to detailed", () => {
+  it("restores supported layouts and defaults unknown values to compact", () => {
+    expect(parseStoredKordBreachLayout("detailed")).toBe("detailed");
     expect(parseStoredKordBreachLayout("compact")).toBe("compact");
-    expect(parseStoredKordBreachLayout("dense")).toBe("detailed");
-    expect(parseStoredKordBreachLayout("unknown")).toBe("detailed");
-    expect(parseStoredKordBreachLayout(null)).toBe("detailed");
+    expect(parseStoredKordBreachLayout("dense")).toBe("compact");
+    expect(parseStoredKordBreachLayout(null)).toBe("compact");
   });
 });
 
@@ -250,6 +409,31 @@ describe("Kord Breach effect emphasis", () => {
       "25% slower",
       "15% slower",
       "60 seconds",
+    ]);
+  });
+
+  it("emphasizes signed decimals and Season 2 units", () => {
+    const emphasized = (effect: string) =>
+      tokenizeKordBreachEffect(effect)
+        .filter((segment) => segment.emphasized)
+        .map((segment) => segment.text);
+
+    expect(emphasized("Start with Fence reputation at -7.0")).toEqual([
+      "-7.0",
+    ]);
+    expect(
+      emphasized(
+        "Maximum carry weight is increased by 30 kg (Overweight threshold increased by 5 kg)",
+      ),
+    ).toEqual(["30 kg", "5 kg"]);
+    expect(
+      emphasized("Arm and leg stamina is increased by 25 points"),
+    ).toEqual(["25 points"]);
+    expect(emphasized("You must reach any ending within 30 days.")).toEqual([
+      "30 days",
+    ]);
+    expect(emphasized("Start with the Bolt-action Rifles skill at level 51")).toEqual([
+      "level 51",
     ]);
   });
 

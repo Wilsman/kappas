@@ -51,12 +51,14 @@ export function Sidebar({
 
     >
       {header && (
+        // The toggle sits on the edge facing the main content (right edge for a
+        // left panel, left edge for a right panel), matching the app sidebar.
         <div
           className={cn(
             "px-2 py-2 border-b border-sidebar-border",
             collapsed
               ? "flex flex-col items-center gap-2"
-              : "flex items-center gap-2"
+              : cn("flex items-center gap-2", position === 'right' && "flex-row-reverse")
           )}
         >
           <div
@@ -71,7 +73,7 @@ export function Sidebar({
             <Button
               variant="ghost"
               size="icon"
-              className={cn("h-7 w-7", !collapsed && "ml-auto")}
+              className="h-7 w-7"
               onClick={toggleCollapse}
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >

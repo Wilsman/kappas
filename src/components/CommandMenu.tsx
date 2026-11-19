@@ -1804,10 +1804,10 @@ export function CommandMenu(props: CommandMenuProps) {
 
               <CommandGroup heading="Links">
                 <CommandItem
-                  value="kord-breach-modifier-planner season one perks"
+                  value="season-perk-calculator untar control kord breach modifier planner season one two perks"
                   onSelect={handle.navigateKordBreach}
                 >
-                  Kord Breach Modifier Planner{" "}
+                  Season Perk Calculator{" "}
                   {viewMode === "kord-breach" ? "(current)" : ""}
                 </CommandItem>
                 <CommandItem

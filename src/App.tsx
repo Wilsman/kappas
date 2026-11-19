@@ -130,6 +130,16 @@ import {
 import { loadStorylineData } from "@/services/storylineApi";
 import type { StorylineLoadResult } from "@/types/storyline";
 import { getStorylineDisplayProgress } from "@/utils/storylinePresentation";
+import {
+  findKordBreachSeasonBySlug,
+  getKordBreachSeason,
+  getSeasonPerksPath,
+  type KordBreachSeasonId,
+} from "@/data/kordBreachModifiers";
+import {
+  KORD_BREACH_SEASON_STORAGE_KEY,
+  parseStoredKordBreachSeason,
+} from "@/utils/kordBreach";
 import { cn } from "@/lib/utils";
 import {
   Dialog,
@@ -265,6 +275,16 @@ const KordBreachPlanner = lazy(() =>
     default: m.KordBreachPlanner,
   })),
 );
+
+function readStoredSeasonPerksSeason(): KordBreachSeasonId {
+  try {
+    return parseStoredKordBreachSeason(
+      window.localStorage.getItem(KORD_BREACH_SEASON_STORAGE_KEY),
+    );
+  } catch {
+    return parseStoredKordBreachSeason(null);
+  }
+}
 const LightkeeperJourney = lazy(() =>
   import("./components/LightkeeperJourney").then((m) => ({
     default: m.LightkeeperJourney,
@@ -832,6 +852,8 @@ function App() {
   const [collectorGroupBy, setCollectorGroupBy] = useState<
     "collector" | "hideout-stations"
   >("collector");
+  const [seasonPerksSeason, setSeasonPerksSeason] =
+    useState<KordBreachSeasonId>(readStoredSeasonPerksSeason);
   const [selectedMap, setSelectedMap] = useState<string | null>(null);
   const [playerLevel, setPlayerLevel] = useState<number>(1);
 
@@ -1293,6 +1315,7 @@ function App() {
       nextCollectorGroupBy: typeof collectorGroupBy,
       nextStorylineView: "selector" | "ending" | "fullMap",
       nextEndingId: string | null,
+      nextSeasonPerksSeason: KordBreachSeasonId,
     ) => {
       if (nextView === "grouped") {
         return "/";
@@ -1342,7 +1365,7 @@ function App() {
         return "/Current";
       }
       if (nextView === "kord-breach") {
-        return "/Kord-Breach";
+        return getSeasonPerksPath(nextSeasonPerksSeason);
       }
       if (nextView === "lightkeeper") {
         return "/Lightkeeper";
@@ -1365,6 +1388,7 @@ function App() {
     // Defaults
     let nextView: typeof viewMode = "grouped";
     let nextCollectorGroupBy: typeof collectorGroupBy | undefined;
+    let nextSeasonPerksSeason: KordBreachSeasonId | undefined;
     let nextStorylineView: "selector" | "ending" | "fullMap" | undefined;
     let nextEndingId: string | undefined;
 
@@ -1409,8 +1433,13 @@ function App() {
       }
     } else if (parts[0] === "current") {
       nextView = "current";
-    } else if (parts[0] === "kord-breach") {
+    } else if (parts[0] === "season-perks") {
       nextView = "kord-breach";
+      nextSeasonPerksSeason = findKordBreachSeasonBySlug(parts[1]);
+    } else if (parts[0] === "kord-breach") {
+      // Legacy route: links shared before Season 2 were Season 1 builds.
+      nextView = "kord-breach";
+      nextSeasonPerksSeason = "season-1";
     } else if (parts[0] === "lightkeeper") {
       nextView = "lightkeeper";
     } else if (parts[0] === "kappa") {
@@ -1419,7 +1448,13 @@ function App() {
       nextView = "icebreaker";
     }
 
-    return { nextView, nextCollectorGroupBy, nextStorylineView, nextEndingId };
+    return {
+      nextView,
+      nextCollectorGroupBy,
+      nextStorylineView,
+      nextEndingId,
+      nextSeasonPerksSeason,
+    };
   }
   // Centralized path builder for lightweight client-side routing.
 
@@ -1437,9 +1472,23 @@ function App() {
         nextCollectorGroupBy,
         nextStorylineView,
         nextEndingId,
+        nextSeasonPerksSeason,
       } = parsePath(pathname);
       setViewMode(nextView);
       if (nextCollectorGroupBy) setCollectorGroupBy(nextCollectorGroupBy);
+      if (nextView === "kord-breach") {
+        // Bare /Season-Perks and legacy /Kord-Breach resolve to a season URL.
+        const season = nextSeasonPerksSeason ?? readStoredSeasonPerksSeason();
+        setSeasonPerksSeason(season);
+        const canonicalPath = getSeasonPerksPath(season);
+        if (normalizePath(pathname) !== canonicalPath) {
+          window.history.replaceState(
+            null,
+            "",
+            `${canonicalPath}${window.location.search}`,
+          );
+        }
+      }
       if (nextView === "storyline-map" && nextStorylineView) {
         setStorylineView(nextStorylineView);
         setSelectedEndingId(nextEndingId || null);
@@ -1475,6 +1524,7 @@ function App() {
       collectorGroupBy,
       storylineView,
       selectedEndingId,
+      seasonPerksSeason,
     );
     const current = normalizePath(window.location.pathname);
     if (normalizePath(nextPath) !== current) {
@@ -1489,6 +1539,7 @@ function App() {
     collectorGroupBy,
     storylineView,
     selectedEndingId,
+    seasonPerksSeason,
   ]);
 
   const handleOpenStorylineMap = useCallback(() => {
@@ -3810,18 +3861,18 @@ function App() {
     <NuqsAdapter>
       {isKordBreachView ? (
         <SEO
-          title="Kord Breach Modifier Planner - Balance Your Tarkov Season 1 Build"
-          description="Pick Escape from Tarkov Kord Breach positive and negative modifiers, compare their effects, and balance your Season 1 build to exactly 0 points."
-          canonical={`${window.location.origin}/Kord-Breach`}
-          imageAlt="Kord Breach Season 1 modifier planner"
-          keywords="Escape from Tarkov, Kord Breach, Tarkov Season 1, Kord Breach modifiers, Tarkov perks, modifier planner, Kappa Protocol"
+          title={`${getKordBreachSeason(seasonPerksSeason).titleParts.join(" ")} Perk Calculator - Tarkov Season ${getKordBreachSeason(seasonPerksSeason).number} Modifiers`}
+          description="Pick Escape from Tarkov UNTAR Control (Season 2) and Kord Breach (Season 1) positive and negative modifiers, compare their effects, and balance your seasonal build to exactly 0 points."
+          canonical={`${window.location.origin}${getSeasonPerksPath(seasonPerksSeason)}`}
+          imageAlt="Tarkov season perk calculator"
+          keywords="Escape from Tarkov, UNTAR Control, Tarkov Season 2, Kord Breach, Tarkov Season 1, season modifiers, Tarkov perks, modifier planner, Kappa Protocol"
           schemaMarkup={{
             "@context": "https://schema.org",
             "@type": "WebApplication",
-            name: "Kord Breach Modifier Planner",
+            name: "Tarkov Season Perk Calculator",
             description:
-              "An interactive Escape from Tarkov Season 1 modifier balance planner.",
-            url: `${window.location.origin}/Kord-Breach`,
+              "An interactive Escape from Tarkov seasonal modifier balance planner for UNTAR Control (Season 2) and Kord Breach (Season 1).",
+            url: `${window.location.origin}${getSeasonPerksPath(seasonPerksSeason)}`,
             applicationCategory: "GameApplication",
             operatingSystem: "Web Browser",
           }}
@@ -3919,10 +3970,10 @@ function App() {
                   {/* Left: title + mobile actions */}
                   <div className="flex items-center justify-between gap-2 min-w-0">
                     <div className="flex items-center gap-2 min-w-0">
-                      <SidebarTrigger className="-ml-1" />
+                      <SidebarTrigger className="-ml-1 min-[988px]:hidden" />
                       <h1 className="text-lg font-semibold truncate sm:text-xl min-[988px]:peer-data-[state=collapsed]:hidden">
                         {isKordBreachView
-                          ? "Kord Breach Modifier Planner"
+                          ? "Season Perk Calculator"
                           : isLightkeeperView
                             ? "Lightkeeper Access"
                             : isKappaView
@@ -3935,7 +3986,7 @@ function App() {
                       </h1>
                       {isKordBreachView ? (
                         <span className="inline-flex border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-400">
-                          Season 1
+                          Season {getKordBreachSeason(seasonPerksSeason).number}
                         </span>
                       ) : (
                         <>
@@ -4184,7 +4235,10 @@ function App() {
                   <LazyLoadErrorBoundary>
                     <Suspense fallback={<ContentSkeleton />}>
                       {viewMode === "kord-breach" ? (
-                        <KordBreachPlanner />
+                        <KordBreachPlanner
+                          seasonId={seasonPerksSeason}
+                          onSeasonChange={setSeasonPerksSeason}
+                        />
                       ) : viewMode === "icebreaker" ? (
                         <IcebreakerUnlock
                           activeProfileId={activeProfileId}

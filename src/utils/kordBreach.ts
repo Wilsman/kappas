@@ -1,13 +1,57 @@
 import {
+  DEFAULT_KORD_BREACH_SEASON_ID,
   KORD_BREACH_PERSONAL_MODIFIERS,
+  KORD_BREACH_SEASONS,
   type KordBreachModifier,
+  type KordBreachSeasonId,
 } from "@/data/kordBreachModifiers";
 
+// Season 1 keeps its original keys so existing saved builds survive.
 export const KORD_BREACH_STORAGE_KEY = "kord-breach-build:v1";
 export const KORD_BREACH_LAYOUT_STORAGE_KEY = "kord-breach-layout:v1";
 export const KORD_BREACH_RANDOM_BLACKLIST_STORAGE_KEY =
   "kord-breach-random-blacklist:v1";
+export const KORD_BREACH_SEASON_STORAGE_KEY = "kord-breach-season:v1";
 const KORD_BREACH_STORAGE_VERSION = 1;
+
+export interface KordBreachSeasonStorageKeys {
+  selection: string;
+  randomBlacklist: string;
+}
+
+export function getKordBreachSeasonStorageKeys(
+  seasonId: KordBreachSeasonId,
+): KordBreachSeasonStorageKeys {
+  if (seasonId === "season-1") {
+    return {
+      selection: KORD_BREACH_STORAGE_KEY,
+      randomBlacklist: KORD_BREACH_RANDOM_BLACKLIST_STORAGE_KEY,
+    };
+  }
+  return {
+    selection: `kord-breach-build:${seasonId}:v1`,
+    randomBlacklist: `kord-breach-random-blacklist:${seasonId}:v1`,
+  };
+}
+
+export function parseStoredKordBreachSeason(
+  raw: string | null,
+): KordBreachSeasonId {
+  return (
+    KORD_BREACH_SEASONS.find((season) => season.id === raw)?.id ??
+    DEFAULT_KORD_BREACH_SEASON_ID
+  );
+}
+
+const KORD_BREACH_ICON_SLUG_OVERRIDES: Readonly<Record<string, string>> = {
+  "no-fir-for-hideout": "no-fir-hideout",
+  "the-tarkov-shooter": "tarkov-shooter",
+  "chronic-fatigue-syndrome": "chronic-fatigue",
+};
+
+export function getKordBreachIconSlug(modifierId: string): string {
+  return KORD_BREACH_ICON_SLUG_OVERRIDES[modifierId] ?? modifierId;
+}
 
 export type KordBreachLayout = "detailed" | "compact";
 
@@ -37,21 +81,17 @@ export interface KordBreachStatus {
   detail: string;
 }
 
-const personalModifierById = new Map(
-  KORD_BREACH_PERSONAL_MODIFIERS.map((modifier) => [modifier.id, modifier]),
-);
-
 export function parseStoredKordBreachLayout(
   raw: string | null,
 ): KordBreachLayout {
-  return raw === "compact" ? "compact" : "detailed";
+  return raw === "detailed" ? "detailed" : "compact";
 }
 
 export function tokenizeKordBreachEffect(
   effect: string,
 ): KordBreachEffectSegment[] {
   const valuePattern =
-    /(level\s+\d+(?![\d%])|\([+-]?\d+\)|[+-]?\d+(?:\.\d+)?%(?:\s+(?:slower|faster|less|more|cheaper))?|\d+\s+seconds?|\d+)/gi;
+    /(level\s+\d+(?![\d%])|\([+-]?\d+\)|[+-]?\d+(?:\.\d+)?%(?:\s+(?:slower|faster|less|more|cheaper))?|\d+\s+(?:seconds?|kg|points|days)\b|[+-]?\d+(?:\.\d+)?)/gi;
   const segments: KordBreachEffectSegment[] = [];
   let cursor = 0;
 
@@ -76,20 +116,26 @@ export function tokenizeKordBreachEffect(
     : [{ text: effect, emphasized: false }];
 }
 
-export function sanitizeKordBreachModifierIds(value: unknown): string[] {
+export function sanitizeKordBreachModifierIds(
+  value: unknown,
+  modifiers: readonly KordBreachModifier[] = KORD_BREACH_PERSONAL_MODIFIERS,
+): string[] {
   if (!Array.isArray(value)) return [];
 
+  const knownIds = new Set(modifiers.map((modifier) => modifier.id));
   return Array.from(
     new Set(
       value.filter(
-        (id): id is string =>
-          typeof id === "string" && personalModifierById.has(id),
+        (id): id is string => typeof id === "string" && knownIds.has(id),
       ),
     ),
   );
 }
 
-export function parseStoredKordBreachSelection(raw: string | null): string[] {
+export function parseStoredKordBreachSelection(
+  raw: string | null,
+  modifiers: readonly KordBreachModifier[] = KORD_BREACH_PERSONAL_MODIFIERS,
+): string[] {
   if (!raw) return [];
 
   try {
@@ -98,7 +144,7 @@ export function parseStoredKordBreachSelection(raw: string | null): string[] {
       selectedIds?: unknown;
     };
     if (parsed?.version !== KORD_BREACH_STORAGE_VERSION) return [];
-    return sanitizeKordBreachModifierIds(parsed.selectedIds);
+    return sanitizeKordBreachModifierIds(parsed.selectedIds, modifiers);
   } catch {
     return [];
   }
@@ -106,15 +152,20 @@ export function parseStoredKordBreachSelection(raw: string | null): string[] {
 
 export function serializeKordBreachSelection(
   selectedIds: Iterable<string>,
+  modifiers: readonly KordBreachModifier[] = KORD_BREACH_PERSONAL_MODIFIERS,
 ): string {
   return JSON.stringify({
     version: KORD_BREACH_STORAGE_VERSION,
-    selectedIds: sanitizeKordBreachModifierIds(Array.from(selectedIds)),
+    selectedIds: sanitizeKordBreachModifierIds(
+      Array.from(selectedIds),
+      modifiers,
+    ),
   });
 }
 
 export function parseStoredKordBreachRandomBlacklist(
   raw: string | null,
+  modifiers: readonly KordBreachModifier[] = KORD_BREACH_PERSONAL_MODIFIERS,
 ): string[] {
   if (!raw) return [];
 
@@ -124,7 +175,7 @@ export function parseStoredKordBreachRandomBlacklist(
       blacklistedIds?: unknown;
     };
     if (parsed?.version !== KORD_BREACH_STORAGE_VERSION) return [];
-    return sanitizeKordBreachModifierIds(parsed.blacklistedIds);
+    return sanitizeKordBreachModifierIds(parsed.blacklistedIds, modifiers);
   } catch {
     return [];
   }
@@ -132,20 +183,23 @@ export function parseStoredKordBreachRandomBlacklist(
 
 export function serializeKordBreachRandomBlacklist(
   blacklistedIds: Iterable<string>,
+  modifiers: readonly KordBreachModifier[] = KORD_BREACH_PERSONAL_MODIFIERS,
 ): string {
   return JSON.stringify({
     version: KORD_BREACH_STORAGE_VERSION,
     blacklistedIds: sanitizeKordBreachModifierIds(
       Array.from(blacklistedIds),
+      modifiers,
     ),
   });
 }
 
 export function getKordBreachSelectedModifiers(
   selectedIds: Iterable<string>,
+  modifiers: readonly KordBreachModifier[] = KORD_BREACH_PERSONAL_MODIFIERS,
 ): KordBreachModifier[] {
   const ids = new Set(selectedIds);
-  return KORD_BREACH_PERSONAL_MODIFIERS.filter((modifier) =>
+  return modifiers.filter((modifier) =>
     ids.has(modifier.id),
   );
 }
@@ -336,7 +390,8 @@ export function findExactKordBreachSuggestions(
 
 export function formatKordBreachBuildSummary(
   modifiers: readonly KordBreachModifier[],
-  plannerUrl = "/Kord-Breach",
+  plannerUrl = "/Season-Perks/Kord-Breach",
+  seasonLabel = "Kord Breach Season 1",
 ): string {
   const balance = calculateKordBreachBalance(modifiers);
   const positives = modifiers.filter(
@@ -349,7 +404,7 @@ export function formatKordBreachBuildSummary(
     `- ${modifier.name} (${modifier.points > 0 ? "+" : ""}${modifier.points})`;
 
   return [
-    `Kord Breach Season 1 build — ${balance.balance > 0 ? "+" : ""}${balance.balance} points`,
+    `${seasonLabel} build — ${balance.balance > 0 ? "+" : ""}${balance.balance} points`,
     "",
     "Positive modifiers",
     ...(positives.length > 0

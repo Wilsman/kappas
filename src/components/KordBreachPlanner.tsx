@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { toPng } from "html-to-image";
 import {
   Ban,
   Check,
@@ -8,7 +10,9 @@ import {
   Dices,
   ExternalLink,
   Grid2X2,
+  ImageDown,
   LayoutList,
+  Loader2,
   Plus,
   RotateCcw,
   Scale,
@@ -18,23 +22,29 @@ import {
   X,
 } from "lucide-react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  KORD_BREACH_CARD_BACKGROUND,
+  KordBreachBuildCard,
+} from "@/components/KordBreachBuildCard";
 import { toast } from "sonner";
 import {
-  KORD_BREACH_GLOBAL_MODIFIERS,
-  KORD_BREACH_NEGATIVE_MODIFIERS,
-  KORD_BREACH_PERSONAL_MODIFIERS,
-  KORD_BREACH_POSITIVE_MODIFIERS,
+  KORD_BREACH_SEASONS,
+  getKordBreachSeason,
+  getSeasonPerksPath,
   type KordBreachModifier,
+  type KordBreachSeason,
+  type KordBreachSeasonId,
 } from "@/data/kordBreachModifiers";
 import { cn } from "@/lib/utils";
 import {
   KORD_BREACH_LAYOUT_STORAGE_KEY,
-  KORD_BREACH_RANDOM_BLACKLIST_STORAGE_KEY,
-  KORD_BREACH_STORAGE_KEY,
+  KORD_BREACH_SEASON_STORAGE_KEY,
   calculateKordBreachBalance,
   createRandomKordBreachBuild,
   findExactKordBreachSuggestions,
   formatKordBreachBuildSummary,
+  getKordBreachIconSlug,
+  getKordBreachSeasonStorageKeys,
   getKordBreachSelectedModifiers,
   getKordBreachStatus,
   parseStoredKordBreachLayout,
@@ -48,26 +58,18 @@ import {
 
 // const GAMES_GG_GUIDE_URL =
 //   "https://games.gg/escape-from-tarkov/guides/escape-from-tarkov-kord-breach-all-season-one-modifiers-explained/";
-const OFFICIAL_MODIFIER_POST_URL =
-  "https://x.com/nikgeneburn/status/2075177627598323906/photo/1";
-const KORD_BREACH_ICON_SLUG_OVERRIDES: Readonly<Record<string, string>> = {
-  "no-fir-for-hideout": "no-fir-hideout",
-  "the-tarkov-shooter": "tarkov-shooter",
-  "chronic-fatigue-syndrome": "chronic-fatigue",
-};
-
 const KORD_BREACH_LAYOUT_OPTIONS = [
-  {
-    value: "detailed",
-    label: "Detailed",
-    description: "Full-size modifier cards",
-    icon: LayoutList,
-  },
   {
     value: "compact",
     label: "Compact",
     description: "Multi-column modifier grid",
     icon: Grid2X2,
+  },
+  {
+    value: "detailed",
+    label: "Detailed",
+    description: "Full-size modifier cards",
+    icon: LayoutList,
   },
 ] as const satisfies readonly {
   value: KordBreachLayout;
@@ -81,8 +83,11 @@ function formatPoints(points: number) {
 }
 
 function getModifierIconSrc(modifier: KordBreachModifier) {
-  const slug = KORD_BREACH_ICON_SLUG_OVERRIDES[modifier.id] ?? modifier.id;
-  return `/kord-breach/icons/${slug}.png`;
+  return `/kord-breach/icons/${getKordBreachIconSlug(modifier.id)}.png`;
+}
+
+function getSeasonLabel(season: KordBreachSeason) {
+  return `${season.titleParts.join(" ")} Season ${season.number}`;
 }
 
 function getModifierSearchScore(
@@ -360,14 +365,19 @@ function ModifierColumn({
 }
 
 function ModifierQuickAdd({
+  season,
   selectedIds,
   onSelect,
   onReplace,
 }: {
+  season: KordBreachSeason;
   selectedIds: Set<string>;
   onSelect: (id: string) => void;
   onReplace: (ids: readonly string[]) => void;
 }) {
+  const blacklistStorageKey = getKordBreachSeasonStorageKeys(
+    season.id,
+  ).randomBlacklist;
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const [isExclusionsOpen, setIsExclusionsOpen] = useState(false);
@@ -375,9 +385,8 @@ function ModifierQuickAdd({
     if (typeof window === "undefined") return new Set();
     return new Set(
       parseStoredKordBreachRandomBlacklist(
-        window.localStorage.getItem(
-          KORD_BREACH_RANDOM_BLACKLIST_STORAGE_KEY,
-        ),
+        window.localStorage.getItem(blacklistStorageKey),
+        season.personalModifiers,
       ),
     );
   });
@@ -385,10 +394,7 @@ function ModifierQuickAdd({
   const matches = useMemo(() => {
     if (!normalizedQuery) return [];
 
-    return [
-      ...KORD_BREACH_POSITIVE_MODIFIERS,
-      ...KORD_BREACH_NEGATIVE_MODIFIERS,
-    ]
+    return season.personalModifiers
       .filter((modifier) => !selectedIds.has(modifier.id))
       .map((modifier) => ({
         modifier,
@@ -408,18 +414,21 @@ function ModifierQuickAdd({
       })
       .slice(0, 5)
       .map((match) => match.modifier);
-  }, [normalizedQuery, selectedIds]);
+  }, [normalizedQuery, selectedIds, season]);
 
   useEffect(() => {
     try {
       window.localStorage.setItem(
-        KORD_BREACH_RANDOM_BLACKLIST_STORAGE_KEY,
-        serializeKordBreachRandomBlacklist(blacklistedIds),
+        blacklistStorageKey,
+        serializeKordBreachRandomBlacklist(
+          blacklistedIds,
+          season.personalModifiers,
+        ),
       );
     } catch {
       // Randomizer exclusions remain usable when browser storage is unavailable.
     }
-  }, [blacklistedIds]);
+  }, [blacklistedIds, blacklistStorageKey, season]);
 
   const addModifier = (modifier: KordBreachModifier | undefined) => {
     if (!modifier) return;
@@ -441,7 +450,11 @@ function ModifierQuickAdd({
   };
 
   const handleRandomize = () => {
-    const randomBuild = createRandomKordBreachBuild(blacklistedIds);
+    const randomBuild = createRandomKordBreachBuild(
+      blacklistedIds,
+      Math.random,
+      season.personalModifiers,
+    );
     if (randomBuild.length === 0) {
       toast.error("No balanced build is possible with these exclusions");
       return;
@@ -694,7 +707,7 @@ function ModifierQuickAdd({
               )}
             </div>
             <div className="mt-2 grid max-h-72 gap-1 overflow-y-auto pr-1 sm:grid-cols-2 xl:grid-cols-3">
-              {KORD_BREACH_PERSONAL_MODIFIERS.map((modifier) => {
+              {season.personalModifiers.map((modifier) => {
                 const isBlacklisted = blacklistedIds.has(modifier.id);
                 const isPositive = modifier.category === "positive";
 
@@ -761,25 +774,61 @@ function ModifierQuickAdd({
   );
 }
 
-export function KordBreachPlanner() {
+export function KordBreachPlanner({
+  seasonId,
+  onSeasonChange,
+}: {
+  seasonId: KordBreachSeasonId;
+  onSeasonChange: (seasonId: KordBreachSeasonId) => void;
+}) {
+  // Remember the last season so a bare /Season-Perks link reopens it.
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(KORD_BREACH_SEASON_STORAGE_KEY, seasonId);
+    } catch {
+      // Season switching remains usable when browser storage is unavailable.
+    }
+  }, [seasonId]);
+
+  // Remount per season so each season reads and writes its own saved build.
+  return (
+    <KordBreachSeasonPlanner
+      key={seasonId}
+      season={getKordBreachSeason(seasonId)}
+      onSeasonChange={onSeasonChange}
+    />
+  );
+}
+
+function KordBreachSeasonPlanner({
+  season,
+  onSeasonChange,
+}: {
+  season: KordBreachSeason;
+  onSeasonChange: (seasonId: KordBreachSeasonId) => void;
+}) {
+  const selectionStorageKey = getKordBreachSeasonStorageKeys(
+    season.id,
+  ).selection;
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => {
     if (typeof window === "undefined") return new Set();
     return new Set(
       parseStoredKordBreachSelection(
-        window.localStorage.getItem(KORD_BREACH_STORAGE_KEY),
+        window.localStorage.getItem(selectionStorageKey),
+        season.personalModifiers,
       ),
     );
   });
   const [layout, setLayout] = useState<KordBreachLayout>(() => {
-    if (typeof window === "undefined") return "detailed";
+    if (typeof window === "undefined") return "compact";
     return parseStoredKordBreachLayout(
       window.localStorage.getItem(KORD_BREACH_LAYOUT_STORAGE_KEY),
     );
   });
 
   const selectedModifiers = useMemo(
-    () => getKordBreachSelectedModifiers(selectedIds),
-    [selectedIds],
+    () => getKordBreachSelectedModifiers(selectedIds, season.personalModifiers),
+    [selectedIds, season],
   );
   const balance = useMemo(
     () => calculateKordBreachBalance(selectedModifiers),
@@ -787,20 +836,25 @@ export function KordBreachPlanner() {
   );
   const status = useMemo(() => getKordBreachStatus(balance), [balance]);
   const suggestions = useMemo(
-    () => findExactKordBreachSuggestions(selectedIds),
-    [selectedIds],
+    () =>
+      findExactKordBreachSuggestions(
+        selectedIds,
+        3,
+        season.personalModifiers,
+      ),
+    [selectedIds, season],
   );
 
   useEffect(() => {
     try {
       window.localStorage.setItem(
-        KORD_BREACH_STORAGE_KEY,
-        serializeKordBreachSelection(selectedIds),
+        selectionStorageKey,
+        serializeKordBreachSelection(selectedIds, season.personalModifiers),
       );
     } catch {
       // The planner remains usable when browser storage is unavailable.
     }
-  }, [selectedIds]);
+  }, [selectedIds, selectionStorageKey, season]);
 
   useEffect(() => {
     try {
@@ -830,13 +884,52 @@ export function KordBreachPlanner() {
   const handleCopy = async () => {
     const plannerUrl =
       typeof window === "undefined"
-        ? "/Kord-Breach"
-        : `${window.location.origin}/Kord-Breach`;
+        ? getSeasonPerksPath(season.id)
+        : `${window.location.origin}${getSeasonPerksPath(season.id)}`;
     const copied = await copyText(
-      formatKordBreachBuildSummary(selectedModifiers, plannerUrl),
+      formatKordBreachBuildSummary(
+        selectedModifiers,
+        plannerUrl,
+        getSeasonLabel(season),
+      ),
     );
-    if (copied) toast.success("Kord Breach build copied");
+    if (copied) toast.success(`${season.titleParts.join(" ")} build copied`);
     else toast.error("Could not copy this build");
+  };
+
+  const [isSavingImage, setIsSavingImage] = useState(false);
+  const buildCardRef = useRef<HTMLDivElement>(null);
+
+  const handleSaveImage = async () => {
+    if (isSavingImage) return;
+    // Mount the off-screen share card synchronously so it can be captured.
+    flushSync(() => setIsSavingImage(true));
+    try {
+      const node = buildCardRef.current;
+      if (!node) throw new Error("Build card did not mount");
+      await document.fonts?.ready;
+      await Promise.all(
+        Array.from(node.querySelectorAll("img")).map((image) =>
+          image.decode().catch(() => undefined),
+        ),
+      );
+      const dataUrl = await toPng(node, {
+        pixelRatio: 2,
+        backgroundColor: KORD_BREACH_CARD_BACKGROUND,
+      });
+      const link = document.createElement("a");
+      link.download = `tarkov-${season.slug.toLowerCase()}-build-${
+        new Date().toISOString().split("T")[0]
+      }.png`;
+      link.href = dataUrl;
+      link.click();
+      toast.success("Build image saved");
+    } catch (error) {
+      console.error("Failed to save build image:", error);
+      toast.error("Could not save the build image");
+    } finally {
+      setIsSavingImage(false);
+    }
   };
 
   const statusTone = {
@@ -865,14 +958,14 @@ export function KordBreachPlanner() {
           <div className="flex flex-col gap-6">
             <div className="mx-auto max-w-3xl">
               <p className="text-[10px] font-bold uppercase tracking-[0.48em] text-lime-400 sm:text-xs">
-                Tarkov Season 01
+                Tarkov Season {String(season.number).padStart(2, "0")}
               </p>
               <h1 className="mt-3 inline-flex items-center text-3xl font-black uppercase tracking-[0.09em] text-foreground sm:text-4xl lg:text-5xl">
                 <span className="rounded-[2px] bg-foreground px-2.5 py-1 text-background shadow-[0_0_28px_rgb(255_255_255_/_0.12)] sm:px-3">
-                  Kord
+                  {season.titleParts[0]}
                 </span>
                 <span className="kord-breach-word relative ml-2 sm:ml-3">
-                  Breach
+                  {season.titleParts[1]}
                 </span>
               </h1>
               <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
@@ -881,8 +974,46 @@ export function KordBreachPlanner() {
                 <strong className="font-bold text-foreground">0 or higher</strong>{" "}
                 to create the character.
               </p>
+              {season.preliminary && (
+                <p className="mx-auto mt-3 max-w-2xl text-[11px] leading-relaxed text-amber-200/80">
+                  Announced values. The developers say modifiers may be
+                  rebalanced before the season starts.
+                </p>
+              )}
             </div>
             <div className="flex flex-wrap items-end justify-center gap-4">
+              <div>
+                <p className="mb-1.5 text-[9px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                  Season
+                </p>
+                <ToggleGroup
+                  type="single"
+                  value={season.id}
+                  onValueChange={(value) => {
+                    const next = KORD_BREACH_SEASONS.find(
+                      (option) => option.id === value,
+                    );
+                    if (next) onSeasonChange(next.id);
+                  }}
+                  aria-label="Season"
+                  className="gap-0 border border-border bg-card"
+                >
+                  {KORD_BREACH_SEASONS.map((option) => (
+                    <ToggleGroupItem
+                      key={option.id}
+                      value={option.id}
+                      aria-label={getSeasonLabel(option)}
+                      title={getSeasonLabel(option)}
+                      className="h-8 min-w-0 gap-1.5 rounded-none border-r border-border px-2.5 text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground last:border-r-0 hover:bg-muted/40 hover:text-foreground data-[state=on]:bg-muted data-[state=on]:text-foreground sm:text-[10px]"
+                    >
+                      <span className="font-mono text-lime-400">
+                        S{option.number}
+                      </span>
+                      {option.titleParts.join(" ")}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+              </div>
               <div>
                 <p className="mb-1.5 text-[9px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
                   Modifier layout
@@ -915,14 +1046,16 @@ export function KordBreachPlanner() {
                   })}
                 </ToggleGroup>
               </div>
-              <a
-                href={OFFICIAL_MODIFIER_POST_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="mb-2 inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.12em] text-muted-foreground transition-colors hover:text-foreground"
-              >
-                Original announcement <ExternalLink className="h-3 w-3" />
-              </a>
+              {season.announcementUrl && (
+                <a
+                  href={season.announcementUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mb-2 inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.12em] text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Original announcement <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
               {/*<a
                 href={GAMES_GG_GUIDE_URL}
                 target="_blank"
@@ -957,7 +1090,7 @@ export function KordBreachPlanner() {
             </span>
           </summary>
           <div className="grid gap-2 border-t border-slate-700/40 bg-black/10 p-2 sm:grid-cols-2 xl:grid-cols-3">
-            {KORD_BREACH_GLOBAL_MODIFIERS.map((modifier) => (
+            {season.globalModifiers.map((modifier) => (
               <article
                 key={modifier.id}
                 className="flex min-h-20 items-center gap-3 border border-slate-700/45 bg-slate-900/45 px-3 py-2.5"
@@ -1055,7 +1188,7 @@ export function KordBreachPlanner() {
                 </div>
               </div>
 
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={handleCopy}
@@ -1063,6 +1196,20 @@ export function KordBreachPlanner() {
                 >
                   <Copy className="h-3.5 w-3.5" />
                   Copy build
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveImage}
+                  disabled={selectedIds.size === 0 || isSavingImage}
+                  title="Download this build as a shareable PNG"
+                  className="inline-flex h-9 items-center gap-2 border border-lime-500/45 bg-lime-500/10 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-lime-300 transition-[border-color,background-color,transform] hover:-translate-y-px hover:border-lime-400/70 hover:bg-lime-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-500/70 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                  {isSavingImage ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <ImageDown className="h-3.5 w-3.5" />
+                  )}
+                  Save image
                 </button>
                 <button
                   type="button"
@@ -1180,6 +1327,7 @@ export function KordBreachPlanner() {
         </div>
 
         <ModifierQuickAdd
+          season={season}
           selectedIds={selectedIds}
           onSelect={toggleModifier}
           onReplace={(ids) => setSelectedIds(new Set(ids))}
@@ -1196,7 +1344,7 @@ export function KordBreachPlanner() {
           <ModifierColumn
             pointLabel="Cost points"
             title="Positive"
-            modifiers={KORD_BREACH_POSITIVE_MODIFIERS}
+            modifiers={season.positiveModifiers}
             selectedIds={selectedIds}
             onToggle={toggleModifier}
             layout={layout}
@@ -1204,16 +1352,35 @@ export function KordBreachPlanner() {
           <ModifierColumn
             pointLabel="Grant points"
             title="Negative"
-            modifiers={KORD_BREACH_NEGATIVE_MODIFIERS}
+            modifiers={season.negativeModifiers}
             selectedIds={selectedIds}
             onToggle={toggleModifier}
             layout={layout}
           />
         </main>
 
+        {isSavingImage && (
+          // Off-screen wrapper; the inner card is what gets captured.
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed left-[-20000px] top-0"
+          >
+            <KordBreachBuildCard
+              ref={buildCardRef}
+              season={season}
+              modifiers={selectedModifiers}
+              balance={balance}
+              status={status}
+              displayUrl={`${window.location.host}${getSeasonPerksPath(season.id)}`}
+            />
+          </div>
+        )}
+
         <footer className="mt-8 flex flex-col gap-2 border-t border-border py-5 text-[11px] leading-relaxed text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>
-            Modifier values and descriptions match the current in-game list.
+            {season.preliminary
+              ? "Modifier values and descriptions match the official announcement and may change before launch."
+              : "Modifier values and descriptions match the current in-game list."}
           </p>
           <p className="shrink-0">
             Inspired by{" "}
