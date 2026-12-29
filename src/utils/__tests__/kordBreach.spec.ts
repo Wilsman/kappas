@@ -29,14 +29,19 @@ import {
   getKordBreachIconSlug,
   getKordBreachSeasonStorageKeys,
   getKordBreachSelectedModifiers,
+  getKordBreachSharePath,
   getKordBreachStatus,
+  parseKordBreachSavedBuilds,
+  parseKordBreachSharedBuild,
   parseStoredKordBreachLayout,
   parseStoredKordBreachRandomBlacklist,
   parseStoredKordBreachSeason,
   parseStoredKordBreachSelection,
   serializeKordBreachRandomBlacklist,
+  serializeKordBreachSavedBuilds,
   serializeKordBreachSelection,
   tokenizeKordBreachEffect,
+  upsertKordBreachSavedBuild,
 } from "@/utils/kordBreach";
 
 const findUntar = (id: string) =>
@@ -207,6 +212,7 @@ describe("Kord Breach seasons", () => {
     expect(getKordBreachSeasonStorageKeys("season-1")).toEqual({
       selection: KORD_BREACH_STORAGE_KEY,
       randomBlacklist: KORD_BREACH_RANDOM_BLACKLIST_STORAGE_KEY,
+      savedBuilds: "kord-breach-saved-builds:season-1:v1",
     });
     const season2 = getKordBreachSeasonStorageKeys("season-2");
     expect(season2.selection).not.toBe(KORD_BREACH_STORAGE_KEY);
@@ -456,6 +462,60 @@ describe("Kord Breach saved builds", () => {
     expect(
       parseStoredKordBreachSelection(
         JSON.stringify({ version: 0, selectedIds: ["juice-time"] }),
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("Kord Breach shared builds", () => {
+  const modifiers = UNTAR_CONTROL_PERSONAL_MODIFIERS;
+  const searchOf = (path: string) => path.slice(path.indexOf("?"));
+
+  it("round-trips every perk id through the link unescaped", () => {
+    for (const { id } of modifiers) {
+      const path = getKordBreachSharePath("season-2", [id, "schizo"]);
+      expect(encodeURI(path)).toBe(path);
+      expect(parseKordBreachSharedBuild(searchOf(path), modifiers)).toEqual(
+        id === "schizo" ? [id] : [id, "schizo"],
+      );
+    }
+  });
+
+  it("drops unknown and conflicting ids and ignores other queries", () => {
+    expect(
+      parseKordBreachSharedBuild(
+        "?build=heavyweight.nope.sprinter.schizo",
+        modifiers,
+      ),
+    ).toEqual(["heavyweight", "schizo"]);
+    expect(parseKordBreachSharedBuild("", modifiers)).toEqual([]);
+    expect(parseKordBreachSharedBuild("?build=", modifiers)).toEqual([]);
+    expect(parseKordBreachSharedBuild("?search=schizo", modifiers)).toEqual([]);
+  });
+});
+
+describe("Kord Breach named builds", () => {
+  it("round-trips builds and replaces one with the same name", () => {
+    const first = { name: "Rat", selectedIds: ["juice-time"] };
+    const second = { name: "Chad", selectedIds: ["hemophilia"] };
+    const replacement = { name: "rat", selectedIds: ["hemophilia"] };
+    const builds = [first, second, replacement].reduce(
+      upsertKordBreachSavedBuild,
+      [] as (typeof first)[],
+    );
+
+    expect(builds).toEqual([replacement, second]);
+    expect(
+      parseKordBreachSavedBuilds(serializeKordBreachSavedBuilds(builds)),
+    ).toEqual(builds);
+  });
+
+  it("ignores malformed storage", () => {
+    expect(parseKordBreachSavedBuilds(null)).toEqual([]);
+    expect(parseKordBreachSavedBuilds("not-json")).toEqual([]);
+    expect(
+      parseKordBreachSavedBuilds(
+        JSON.stringify({ version: 1, builds: [null, { name: 3 }] }),
       ),
     ).toEqual([]);
   });

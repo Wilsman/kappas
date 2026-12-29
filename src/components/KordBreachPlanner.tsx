@@ -17,6 +17,7 @@ import {
   RotateCcw,
   Scale,
   Search,
+  Share2,
   ShieldAlert,
   Sparkles,
   X,
@@ -26,6 +27,8 @@ import {
   KORD_BREACH_CARD_BACKGROUND,
   KordBreachBuildCard,
 } from "@/components/KordBreachBuildCard";
+import { KordBreachSavedBuilds } from "@/components/KordBreachSavedBuilds";
+import { KordBreachSharedBuild } from "@/components/KordBreachSharedBuild";
 import { toast } from "sonner";
 import {
   KORD_BREACH_SEASONS,
@@ -47,7 +50,9 @@ import {
   getKordBreachIconSlug,
   getKordBreachSeasonStorageKeys,
   getKordBreachSelectedModifiers,
+  getKordBreachSharePath,
   getKordBreachStatus,
+  parseKordBreachSharedBuild,
   parseStoredKordBreachLayout,
   parseStoredKordBreachRandomBlacklist,
   parseStoredKordBreachSelection,
@@ -820,12 +825,89 @@ export function KordBreachPlanner({
     }
   }, [seasonId]);
 
+  const season = getKordBreachSeason(seasonId);
+  const [search, setSearch] = useState(() => window.location.search);
+  // Bumped to make the planner re-read a draft that was changed in storage.
+  const [draftVersion, setDraftVersion] = useState(0);
+  const sharedIds = useMemo(
+    () => parseKordBreachSharedBuild(search, season.personalModifiers),
+    [search, season],
+  );
+
+  useEffect(() => {
+    const syncSearch = () => setSearch(window.location.search);
+    window.addEventListener("popstate", syncSearch);
+    return () => window.removeEventListener("popstate", syncSearch);
+  }, []);
+
+  const goTo = (path: string) => {
+    window.history.pushState(null, "", path);
+    setSearch(window.location.search);
+  };
+
+  const shareBuild = async (ids: readonly string[]) => {
+    const path = getKordBreachSharePath(seasonId, ids);
+    if (await copyText(`${window.location.origin}${path}`)) {
+      toast.success("Share link copied", {
+        action: { label: "View", onClick: () => goTo(path) },
+      });
+    } else {
+      toast.error("Could not copy the share link");
+    }
+  };
+
+  const loadSharedBuild = () => {
+    const storageKey = getKordBreachSeasonStorageKeys(seasonId).selection;
+    try {
+      const previous = window.localStorage.getItem(storageKey);
+      const hadDraft =
+        parseStoredKordBreachSelection(previous, season.personalModifiers)
+          .length > 0;
+      window.localStorage.setItem(
+        storageKey,
+        serializeKordBreachSelection(sharedIds, season.personalModifiers),
+      );
+      toast.success("Build loaded into your planner", {
+        action:
+          previous && hadDraft
+            ? {
+                label: "Undo",
+                onClick: () => {
+                  window.localStorage.setItem(storageKey, previous);
+                  setDraftVersion((version) => version + 1);
+                },
+              }
+            : undefined,
+      });
+    } catch {
+      toast.error("This browser would not save the build");
+      return;
+    }
+    goTo(getSeasonPerksPath(seasonId));
+  };
+
+  if (sharedIds.length > 0) {
+    return (
+      <KordBreachSharedBuild
+        season={season}
+        modifiers={getKordBreachSelectedModifiers(
+          sharedIds,
+          season.personalModifiers,
+        )}
+        onCopyLink={() => shareBuild(sharedIds)}
+        onUseBuild={loadSharedBuild}
+        onOpenPlanner={() => goTo(getSeasonPerksPath(seasonId))}
+      />
+    );
+  }
+
   // Remount per season so each season reads and writes its own saved build.
   return (
     <KordBreachSeasonPlanner
-      key={seasonId}
-      season={getKordBreachSeason(seasonId)}
+      key={`${seasonId}-${draftVersion}`}
+      season={season}
       onSeasonChange={onSeasonChange}
+      onShare={shareBuild}
     />
   );
 }
@@ -833,9 +915,11 @@ export function KordBreachPlanner({
 function KordBreachSeasonPlanner({
   season,
   onSeasonChange,
+  onShare,
 }: {
   season: KordBreachSeason;
   onSeasonChange: (seasonId: KordBreachSeasonId) => void;
+  onShare: (selectedIds: readonly string[]) => void;
 }) {
   const selectionStorageKey = getKordBreachSeasonStorageKeys(
     season.id,
@@ -1219,6 +1303,34 @@ function KordBreachSeasonPlanner({
               </div>
 
               <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <KordBreachSavedBuilds
+                  season={season}
+                  selectedIds={selectedIds}
+                  onShare={onShare}
+                  onLoad={(build) => {
+                    const previous = selectedIds;
+                    setSelectedIds(new Set(build.selectedIds));
+                    toast.success(`Loaded "${build.name}"`, {
+                      action:
+                        previous.size > 0
+                          ? {
+                              label: "Undo",
+                              onClick: () => setSelectedIds(previous),
+                            }
+                          : undefined,
+                    });
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => onShare(Array.from(selectedIds))}
+                  disabled={selectedIds.size === 0}
+                  title="Copy a link that shows these perks on one page"
+                  className="inline-flex h-9 items-center gap-2 border border-border bg-background/50 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-foreground transition-colors hover:border-muted-foreground/30 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70 disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  Share
+                </button>
                 <button
                   type="button"
                   onClick={handleCopy}

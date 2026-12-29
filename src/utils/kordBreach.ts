@@ -2,6 +2,7 @@ import {
   DEFAULT_KORD_BREACH_SEASON_ID,
   KORD_BREACH_PERSONAL_MODIFIERS,
   KORD_BREACH_SEASONS,
+  getSeasonPerksPath,
   type KordBreachModifier,
   type KordBreachSeasonId,
 } from "@/data/kordBreachModifiers";
@@ -17,6 +18,7 @@ const KORD_BREACH_STORAGE_VERSION = 1;
 export interface KordBreachSeasonStorageKeys {
   selection: string;
   randomBlacklist: string;
+  savedBuilds: string;
 }
 
 export function getKordBreachSeasonStorageKeys(
@@ -26,11 +28,13 @@ export function getKordBreachSeasonStorageKeys(
     return {
       selection: KORD_BREACH_STORAGE_KEY,
       randomBlacklist: KORD_BREACH_RANDOM_BLACKLIST_STORAGE_KEY,
+      savedBuilds: `kord-breach-saved-builds:${seasonId}:v1`,
     };
   }
   return {
     selection: `kord-breach-build:${seasonId}:v1`,
     randomBlacklist: `kord-breach-random-blacklist:${seasonId}:v1`,
+    savedBuilds: `kord-breach-saved-builds:${seasonId}:v1`,
   };
 }
 
@@ -147,6 +151,21 @@ function hasKordBreachConflict(
   return findKordBreachConflicts(modifier, picked).length > 0;
 }
 
+/** Known ids only; when two picks conflict, the first one is kept. */
+function resolveKordBreachSelection(
+  value: unknown,
+  modifiers: readonly KordBreachModifier[],
+): string[] {
+  const kept: KordBreachModifier[] = [];
+  for (const id of sanitizeKordBreachModifierIds(value, modifiers)) {
+    const modifier = modifiers.find((candidate) => candidate.id === id);
+    if (modifier && !hasKordBreachConflict(modifier, kept)) {
+      kept.push(modifier);
+    }
+  }
+  return kept.map((modifier) => modifier.id);
+}
+
 export function parseStoredKordBreachSelection(
   raw: string | null,
   modifiers: readonly KordBreachModifier[] = KORD_BREACH_PERSONAL_MODIFIERS,
@@ -159,18 +178,7 @@ export function parseStoredKordBreachSelection(
       selectedIds?: unknown;
     };
     if (parsed?.version !== KORD_BREACH_STORAGE_VERSION) return [];
-    // Builds saved before a conflict was added keep only the first pick.
-    const kept: KordBreachModifier[] = [];
-    for (const id of sanitizeKordBreachModifierIds(
-      parsed.selectedIds,
-      modifiers,
-    )) {
-      const modifier = modifiers.find((candidate) => candidate.id === id);
-      if (modifier && !hasKordBreachConflict(modifier, kept)) {
-        kept.push(modifier);
-      }
-    }
-    return kept.map((modifier) => modifier.id);
+    return resolveKordBreachSelection(parsed.selectedIds, modifiers);
   } catch {
     return [];
   }
@@ -187,6 +195,78 @@ export function serializeKordBreachSelection(
       modifiers,
     ),
   });
+}
+
+const KORD_BREACH_SHARE_PARAM = "build";
+
+/** Path that opens the read-only view of a build. Ids are URL-safe slugs. */
+export function getKordBreachSharePath(
+  seasonId: KordBreachSeasonId,
+  selectedIds: Iterable<string>,
+): string {
+  return `${getSeasonPerksPath(seasonId)}?${KORD_BREACH_SHARE_PARAM}=${Array.from(selectedIds).join(".")}`;
+}
+
+export function parseKordBreachSharedBuild(
+  search: string,
+  modifiers: readonly KordBreachModifier[] = KORD_BREACH_PERSONAL_MODIFIERS,
+): string[] {
+  const raw = new URLSearchParams(search).get(KORD_BREACH_SHARE_PARAM);
+  return resolveKordBreachSelection(raw?.split("."), modifiers);
+}
+
+export interface KordBreachSavedBuild {
+  name: string;
+  selectedIds: string[];
+}
+
+export function parseKordBreachSavedBuilds(
+  raw: string | null,
+  modifiers: readonly KordBreachModifier[] = KORD_BREACH_PERSONAL_MODIFIERS,
+): KordBreachSavedBuild[] {
+  if (!raw) return [];
+
+  try {
+    const parsed = JSON.parse(raw) as { version?: unknown; builds?: unknown };
+    if (
+      parsed?.version !== KORD_BREACH_STORAGE_VERSION ||
+      !Array.isArray(parsed.builds)
+    ) {
+      return [];
+    }
+    return parsed.builds.flatMap((build: Partial<KordBreachSavedBuild>) =>
+      typeof build?.name === "string"
+        ? [
+            {
+              name: build.name,
+              selectedIds: resolveKordBreachSelection(
+                build.selectedIds,
+                modifiers,
+              ),
+            },
+          ]
+        : [],
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function serializeKordBreachSavedBuilds(
+  builds: readonly KordBreachSavedBuild[],
+): string {
+  return JSON.stringify({ version: KORD_BREACH_STORAGE_VERSION, builds });
+}
+
+/** Adds a build, replacing any with the same name (ignoring case). */
+export function upsertKordBreachSavedBuild(
+  builds: readonly KordBreachSavedBuild[],
+  build: KordBreachSavedBuild,
+): KordBreachSavedBuild[] {
+  const name = build.name.toLowerCase();
+  const index = builds.findIndex((other) => other.name.toLowerCase() === name);
+  if (index === -1) return [...builds, build];
+  return builds.map((other, position) => (position === index ? build : other));
 }
 
 export function parseStoredKordBreachRandomBlacklist(

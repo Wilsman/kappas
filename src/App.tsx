@@ -138,6 +138,7 @@ import {
 } from "@/data/kordBreachModifiers";
 import {
   KORD_BREACH_SEASON_STORAGE_KEY,
+  parseKordBreachSharedBuild,
   parseStoredKordBreachSeason,
 } from "@/utils/kordBreach";
 import { cn } from "@/lib/utils";
@@ -3398,7 +3399,17 @@ function App() {
     const onboardingShown = localStorage.getItem(
       "taskTracker_onboarding_shown",
     );
-    if (!onboardingShown && !isLoading) {
+    // Someone opening a shared perk build should see the build, not the tour.
+    const season = findKordBreachSeasonBySlug(
+      window.location.pathname.split("/")[2],
+    );
+    const isSharedBuild =
+      season !== undefined &&
+      parseKordBreachSharedBuild(
+        window.location.search,
+        getKordBreachSeason(season).personalModifiers,
+      ).length > 0;
+    if (!onboardingShown && !isLoading && !isSharedBuild) {
       setShowOnboarding(true);
     }
   }, [isLoading]);
