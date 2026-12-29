@@ -29,6 +29,7 @@ const LOCAL_ACHIEVEMENT_ICON_IDS = new Set([
   "6b1c23cb341daf1f62100fa1", // Peace Market
   "6b1c23cb341daf1f62100fa4", // Benefit of the Doubt
   "6b1c23cb341daf1f62100fa8", // Vaulting Ambition
+  "6b28f37b33c630ea93087860", // New Year Standard (from pmcindex.online, not on Steam)
 ]);
 
 export const getLocalAchievementIcon = (id: string): string | undefined =>

@@ -1007,6 +1007,23 @@ function buildLegacyCombinedCacheKey(gameMode: GameMode): string {
   return `${LEGACY_API_CACHE_KEY_PREFIX}::${normalizeGameMode(gameMode)}`;
 }
 
+// Cached achievements may hold a tarkov.dev link from before we bundled the icon.
+const withLocalAchievementIcons = (
+  achievements: AchievementsData,
+): AchievementsData => ({
+  ...achievements,
+  data: {
+    ...achievements.data,
+    achievements: (achievements.data?.achievements ?? []).map((achievement) => {
+      const localIcon = getLocalAchievementIcon(achievement.id);
+      return localIcon &&
+        achievement.imageLink === buildIconLink(`achievement-${achievement.id}`)
+        ? { ...achievement, imageLink: localIcon }
+        : achievement;
+    }),
+  },
+});
+
 function readSplitCache(
   sharedCacheKey: string,
   modeCacheKey: string,
@@ -1029,7 +1046,7 @@ function readSplitCache(
       return {
         tasks: modeCache.payload.tasks,
         collectorItems: sharedCache.collectorItems,
-        achievements: modeCache.payload.achievements,
+        achievements: withLocalAchievementIcons(modeCache.payload.achievements),
         hideoutStations: sharedCache.hideoutStations,
         ...(modeCache.payload.prestiges
           ? { prestiges: modeCache.payload.prestiges }

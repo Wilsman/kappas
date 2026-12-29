@@ -1065,6 +1065,38 @@ describe("Cache functionality", () => {
     expect(localStorage.getItem(buildCombinedCacheKey("regular"))).toBeTruthy();
   });
 
+  it("should swap in bundled icons for achievements cached with old links", async () => {
+    const id = "6b1575494ee02bd85f35cd86";
+    const payload = {
+      tasks: { data: { tasks: [] } },
+      collectorItems: { data: { task: { id: "test", objectives: [] } } },
+      achievements: {
+        data: {
+          achievements: [
+            { id, imageLink: `https://assets.tarkov.dev/achievement-${id}-icon.webp` },
+            { id, imageLink: "api.png" },
+            { id: "a1", imageLink: "https://assets.tarkov.dev/achievement-a1-icon.webp" },
+          ],
+        },
+      },
+      hideoutStations: { data: { hideoutStations: [] } },
+    };
+    await saveCombinedCache(
+      payload as unknown as Parameters<typeof saveCombinedCache>[0],
+      "regular",
+    );
+
+    expect(
+      loadCombinedCache("regular")?.achievements.data.achievements.map(
+        ({ imageLink }) => imageLink,
+      ),
+    ).toEqual([
+      `/achievements/${id}.webp`,
+      "api.png",
+      "https://assets.tarkov.dev/achievement-a1-icon.webp",
+    ]);
+  });
+
   it("should isolate cache by game mode", async () => {
     const regularPayload = {
       tasks: { data: { tasks: [{ id: "regular-task" }] } },
