@@ -28,7 +28,7 @@ function SharedModifier({ modifier }: { modifier: KordBreachModifier }) {
       className={cn(
         "flex items-center gap-3 border border-l-[3px] bg-card/80 px-3 py-2",
         isPositive
-          ? "border-emerald-500/20 border-l-emerald-400"
+          ? "border-kb-500/20 border-l-kb-400"
           : "border-red-500/20 border-l-red-400",
       )}
     >
@@ -61,7 +61,7 @@ function SharedModifier({ modifier }: { modifier: KordBreachModifier }) {
       <span
         className={cn(
           "shrink-0 font-mono text-base font-bold tabular-nums",
-          isPositive ? "text-emerald-300" : "text-red-300",
+          isPositive ? "text-kb-300" : "text-red-300",
         )}
       >
         {formatPoints(modifier.points)}
@@ -86,7 +86,7 @@ function SharedColumn({
       <div
         className={cn(
           "mb-2 flex items-baseline justify-between border-b pb-1.5",
-          isPositive ? "border-emerald-500/30" : "border-red-500/30",
+          isPositive ? "border-kb-500/30" : "border-red-500/30",
         )}
       >
         <h2 className="text-base font-black uppercase tracking-[0.1em]">
@@ -98,7 +98,7 @@ function SharedColumn({
         <span
           className={cn(
             "font-mono text-lg font-black tabular-nums",
-            isPositive ? "text-emerald-300" : "text-red-300",
+            isPositive ? "text-kb-300" : "text-red-300",
           )}
         >
           {formatPoints(total)}
@@ -139,7 +139,7 @@ export function KordBreachSharedBuild({
   const balance = calculateKordBreachBalance(modifiers);
   const isDeficit = getKordBreachStatus(balance).kind === "deficit";
   const buttonClass =
-    "inline-flex h-9 items-center gap-2 border px-3 text-[11px] font-bold uppercase tracking-[0.1em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70";
+    "inline-flex h-9 items-center gap-2 border px-3 text-[11px] font-bold uppercase tracking-[0.1em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-500/70";
 
   // The view covers the app, so keep the page behind it from scrolling.
   useEffect(() => {
@@ -151,16 +151,34 @@ export function KordBreachSharedBuild({
   }, []);
 
   return createPortal(
-    <main className="fixed inset-0 z-50 overflow-y-auto bg-background text-foreground">
+    <main
+      data-kord-accent={season.accent}
+      className="fixed inset-0 z-50 overflow-y-auto bg-background text-foreground"
+    >
       <div className="mx-auto w-full max-w-[1760px] px-4 py-5 sm:px-8">
         <header className="mb-5 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-b border-border pb-4">
-          <div>
+          <div className={cn(season.logoUrl && "flex items-center gap-4")}>
+            {season.logoUrl && (
+              <h1>
+                <img
+                  src={season.logoUrl}
+                  alt={season.titleParts.join(" ")}
+                  width={478}
+                  height={176}
+                  className="h-16 w-auto"
+                />
+              </h1>
+            )}
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">
-              Tarkov Season {season.number} perk build
+              {season.logoUrl
+                ? "Perk build"
+                : `Season ${season.number} perk build`}
             </p>
-            <h1 className="mt-1 text-2xl font-black uppercase tracking-[0.06em] sm:text-3xl">
-              {season.titleParts.join(" ")}
-            </h1>
+            {!season.logoUrl && (
+              <h1 className="mt-1 text-2xl font-black uppercase tracking-[0.06em] sm:text-3xl">
+                {season.titleParts.join(" ")}
+              </h1>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <p className="flex items-center gap-3">
@@ -200,7 +218,7 @@ export function KordBreachSharedBuild({
                 onClick={onOpenPlanner}
                 className={cn(
                   buttonClass,
-                  "border-emerald-500/45 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20",
+                  "border-kb-500/45 bg-kb-500/10 text-kb-300 hover:bg-kb-500/20",
                 )}
               >
                 Open planner

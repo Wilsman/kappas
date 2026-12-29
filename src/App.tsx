@@ -3996,7 +3996,12 @@ function App() {
                                   : "Escape from Tarkov Task Tracker"}
                       </h1>
                       {isKordBreachView ? (
-                        <span className="inline-flex border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-400">
+                        <span
+                          data-kord-accent={
+                            getKordBreachSeason(seasonPerksSeason).accent
+                          }
+                          className="inline-flex border border-kb-500/30 bg-kb-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-kb-400"
+                        >
                           Season {getKordBreachSeason(seasonPerksSeason).number}
                         </span>
                       ) : (

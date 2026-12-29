@@ -143,6 +143,17 @@ describe("UNTAR Control (Season 2) modifier data", () => {
       .filter((slug) => !existsSync(path.join(iconDir, `${slug}.png`)));
     expect(missing).toEqual([]);
   });
+
+  it("ships the logo file for every season that names one", () => {
+    const publicDir = path.resolve(__dirname, "../../../public");
+    const missing = KORD_BREACH_SEASONS.flatMap((season) =>
+      "logoUrl" in season ? [season.logoUrl] : [],
+    ).filter((url) => !existsSync(path.join(publicDir, url)));
+    expect(missing).toEqual([]);
+    expect(
+      KORD_BREACH_SEASONS.find((season) => season.id === "season-2"),
+    ).toHaveProperty("logoUrl");
+  });
 });
 
 describe.each([

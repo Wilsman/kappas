@@ -51,20 +51,20 @@ function CardModifierRow({ modifier }: { modifier: KordBreachModifier }) {
       className={cn(
         "relative flex items-start gap-4 border px-4 py-3",
         isPositive
-          ? "border-lime-500/20 bg-[linear-gradient(100deg,rgb(67_95_36_/_0.32)_0%,rgb(20_26_20_/_0.6)_45%,rgb(17_20_24_/_0.9)_100%)]"
+          ? "border-kb-500/20 bg-[linear-gradient(100deg,rgb(var(--kb-tint-strong)_/_0.32)_0%,rgb(var(--kb-tint-ink)_/_0.6)_45%,rgb(17_20_24_/_0.9)_100%)]"
           : "border-red-500/20 bg-[linear-gradient(100deg,rgb(107_38_38_/_0.34)_0%,rgb(30_20_22_/_0.6)_45%,rgb(17_20_24_/_0.9)_100%)]",
       )}
     >
       <span
         className={cn(
           "absolute inset-y-0 left-0 w-[3px]",
-          isPositive ? "bg-lime-400" : "bg-red-400",
+          isPositive ? "bg-kb-400" : "bg-red-400",
         )}
       />
       <span
         className={cn(
           "flex h-12 w-12 shrink-0 items-center justify-center border-r pr-3",
-          isPositive ? "border-lime-500/20" : "border-red-500/20",
+          isPositive ? "border-kb-500/20" : "border-red-500/20",
         )}
       >
         <img
@@ -83,7 +83,7 @@ function CardModifierRow({ modifier }: { modifier: KordBreachModifier }) {
           <span
             className={cn(
               "shrink-0 text-lg font-black tabular-nums",
-              isPositive ? "text-lime-300" : "text-red-300",
+              isPositive ? "text-kb-300" : "text-red-300",
             )}
           >
             {formatPoints(modifier.points)}
@@ -125,7 +125,7 @@ function CardColumn({
         className={cn(
           "mb-3 flex items-center justify-between border-y px-4 py-2.5",
           isPositive
-            ? "border-lime-500/25 bg-[linear-gradient(90deg,rgb(41_63_27_/_0.6)_0%,rgb(41_63_27_/_0.15)_100%)]"
+            ? "border-kb-500/25 bg-[linear-gradient(90deg,rgb(var(--kb-tint-deep)_/_0.6)_0%,rgb(var(--kb-tint-deep)_/_0.15)_100%)]"
             : "border-red-500/25 bg-[linear-gradient(90deg,rgb(69_29_31_/_0.62)_0%,rgb(69_29_31_/_0.15)_100%)]",
         )}
       >
@@ -136,7 +136,7 @@ function CardColumn({
           <span
             className={cn(
               "text-[11px] font-bold uppercase tracking-[0.2em]",
-              isPositive ? "text-lime-400" : "text-red-400",
+              isPositive ? "text-kb-400" : "text-red-400",
             )}
           >
             {label}
@@ -145,7 +145,7 @@ function CardColumn({
         <span
           className={cn(
             "text-2xl font-black tabular-nums",
-            isPositive ? "text-lime-300" : "text-red-300",
+            isPositive ? "text-kb-300" : "text-red-300",
           )}
         >
           {isPositive ? formatPoints(-total) : formatPoints(total)}
@@ -191,6 +191,7 @@ export const KordBreachBuildCard = forwardRef<
   return (
     <div
       ref={ref}
+      data-kord-accent={season.accent}
       style={{
         width: KORD_BREACH_CARD_WIDTH,
         fontFamily: FONT_STACK,
@@ -198,7 +199,7 @@ export const KordBreachBuildCard = forwardRef<
       }}
       className="relative overflow-hidden text-white"
     >
-      {/* Backdrop: faint tactical grid with a lime glow in the corner. */}
+      {/* Backdrop: faint tactical grid with an accent glow in the corner. */}
       <div
         className="pointer-events-none absolute inset-0"
         style={{
@@ -211,26 +212,38 @@ export const KordBreachBuildCard = forwardRef<
         className="pointer-events-none absolute -left-40 -top-48 h-[520px] w-[720px]"
         style={{
           background:
-            "radial-gradient(closest-side, rgb(132 204 22 / 0.16), transparent)",
+            "radial-gradient(closest-side, rgb(var(--kb-500) / 0.16), transparent)",
         }}
       />
-      <div className="absolute inset-x-0 top-0 h-[3px] bg-[linear-gradient(90deg,rgb(163_230_53)_0%,rgb(163_230_53_/_0.35)_40%,transparent_100%)]" />
+      <div className="absolute inset-x-0 top-0 h-[3px] bg-[linear-gradient(90deg,rgb(var(--kb-400))_0%,rgb(var(--kb-400)_/_0.35)_40%,transparent_100%)]" />
 
       <div className="relative px-12 pb-10 pt-11">
         <header className="flex items-end justify-between gap-10 border-b border-white/10 pb-8">
           <div className="min-w-0">
-            <p className="text-[13px] font-bold uppercase tracking-[0.42em] text-lime-400">
-              Tarkov Season {seasonNumber} &middot; Personal build
+            <p className="text-[13px] font-bold uppercase tracking-[0.42em] text-kb-400">
+              {season.logoUrl
+                ? "Tarkov · Personal build"
+                : `Tarkov Season ${seasonNumber} · Personal build`}
             </p>
-            <h1 className="mt-4 flex items-center text-[56px] font-black uppercase leading-none tracking-[0.08em]">
-              <span className="rounded-[2px] bg-white px-3 py-1.5 text-[#0a0c0f]">
-                {season.titleParts[0]}
-              </span>
-              <span className="relative ml-4">
-                {season.titleParts[1]}
-                <span className="absolute -right-4 bottom-1 h-0 w-0 border-b-[14px] border-l-[14px] border-b-lime-400 border-l-transparent" />
-              </span>
-            </h1>
+            {season.logoUrl ? (
+              <img
+                src={season.logoUrl}
+                alt={season.titleParts.join(" ")}
+                width={478}
+                height={176}
+                className="mt-4 h-[132px] w-auto"
+              />
+            ) : (
+              <h1 className="mt-4 flex items-center text-[56px] font-black uppercase leading-none tracking-[0.08em]">
+                <span className="rounded-[2px] bg-white px-3 py-1.5 text-[#0a0c0f]">
+                  {season.titleParts[0]}
+                </span>
+                <span className="relative ml-4">
+                  {season.titleParts[1]}
+                  <span className="absolute -right-4 bottom-1 h-0 w-0 border-b-[14px] border-l-[14px] border-b-kb-400 border-l-transparent" />
+                </span>
+              </h1>
+            )}
           </div>
 
           <div className="flex shrink-0 items-center gap-5">
@@ -250,7 +263,7 @@ export const KordBreachBuildCard = forwardRef<
               </p>
               <p className="mt-2 text-[12px] uppercase tracking-[0.14em] text-[#8b949e]">
                 Cost{" "}
-                <span className="font-bold text-lime-300">
+                <span className="font-bold text-kb-300">
                   {formatPoints(-balance.pointsSpent)}
                 </span>
                 <span className="mx-2 text-white/20">/</span>
@@ -319,7 +332,7 @@ export const KordBreachBuildCard = forwardRef<
 
         <footer className="mt-8 flex items-center justify-between gap-6 border-t border-white/10 pt-5 text-[12px] uppercase tracking-[0.16em] text-[#6b7480]">
           <span className="flex items-center gap-3">
-            <span className="h-2 w-2 bg-lime-400" />
+            <span className="h-2 w-2 bg-kb-400" />
             <span className="font-bold text-[#c9d1d9]">Season Perk Calc</span>
             <span className="normal-case tracking-[0.04em]">{displayUrl}</span>
           </span>

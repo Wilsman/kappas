@@ -242,13 +242,50 @@
 }
 
 @layer components {
+  /* Season perk calc accent. Lime by default (Kord Breach); the UNTAR Control
+     season uses the blue from its official logo (rgb 65 129 180). Channels
+     only, so Tailwind's kb-* colors can apply opacity. */
+  .kord-breach-shell,
+  [data-kord-accent] {
+    --kb-300: 190 242 100;
+    --kb-400: 163 230 53;
+    --kb-500: 132 204 22;
+    --kb-700: 77 124 15;
+    --kb-800: 63 98 18;
+    --kb-900: 54 83 20;
+    --kb-950: 26 46 5;
+    /* Dark tints for row and header gradients. */
+    --kb-tint-strong: 67 95 36;
+    --kb-tint: 52 76 31;
+    --kb-tint-deep: 41 63 27;
+    --kb-tint-dark: 25 43 22;
+    --kb-tint-ink: 20 26 20;
+    --kb-glow: 68 92 58;
+  }
+
+  [data-kord-accent="un-blue"] {
+    --kb-300: 147 197 236;
+    --kb-400: 99 163 214;
+    --kb-500: 65 129 180;
+    --kb-700: 40 86 124;
+    --kb-800: 32 68 99;
+    --kb-900: 27 54 79;
+    --kb-950: 12 26 40;
+    --kb-tint-strong: 36 70 100;
+    --kb-tint: 30 58 84;
+    --kb-tint-deep: 24 48 70;
+    --kb-tint-dark: 18 34 50;
+    --kb-tint-ink: 16 22 28;
+    --kb-glow: 52 88 120;
+  }
+
   .kord-breach-shell {
     position: relative;
     isolation: isolate;
     background:
       radial-gradient(
         900px 420px at 50% -120px,
-        rgb(68 92 58 / 0.16),
+        rgb(var(--kb-glow) / 0.16),
         transparent 68%
       ),
       linear-gradient(rgb(8 12 14 / 0.42), rgb(8 12 14 / 0.42)),
@@ -274,7 +311,7 @@
     bottom: 0.18rem;
     width: 0;
     height: 0;
-    border-bottom: 0.55rem solid rgb(163 230 53);
+    border-bottom: 0.55rem solid rgb(var(--kb-400));
     border-left: 0.55rem solid transparent;
     content: "";
   }

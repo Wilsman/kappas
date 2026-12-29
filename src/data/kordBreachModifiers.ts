@@ -983,6 +983,10 @@ export interface KordBreachSeason {
   slug: string;
   /** Two-word title, rendered with the first word boxed in the header. */
   titleParts: readonly [string, string];
+  /** Accent palette; maps to the --kb-* CSS vars in index.css. */
+  accent: "lime" | "un-blue";
+  /** Official season logo (transparent PNG, drawn for dark backgrounds). */
+  logoUrl?: string;
   /** Link to the official modifier post, when one is known. */
   announcementUrl?: string;
   /** True while the developers say values may change before launch. */
@@ -999,6 +1003,8 @@ export const KORD_BREACH_SEASONS = [
     number: 2,
     slug: "UNTAR-Control",
     titleParts: ["UNTAR", "Control"],
+    accent: "un-blue",
+    logoUrl: "/kord-breach/logos/untar-control.png",
     preliminary: false,
     globalModifiers: UNTAR_CONTROL_GLOBAL_MODIFIERS,
     positiveModifiers: UNTAR_CONTROL_POSITIVE_MODIFIERS,
@@ -1010,6 +1016,7 @@ export const KORD_BREACH_SEASONS = [
     number: 1,
     slug: "Kord-Breach",
     titleParts: ["Kord", "Breach"],
+    accent: "lime",
     announcementUrl:
       "https://x.com/nikgeneburn/status/2075177627598323906/photo/1",
     preliminary: false,

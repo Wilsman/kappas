@@ -23,6 +23,16 @@ export default {
   			sm: 'calc(var(--radius) - 4px)'
   		},
   		colors: {
+  			// Season perk calc accent; values come from --kb-* vars set per season in index.css.
+  			kb: {
+  				300: 'rgb(var(--kb-300) / <alpha-value>)',
+  				400: 'rgb(var(--kb-400) / <alpha-value>)',
+  				500: 'rgb(var(--kb-500) / <alpha-value>)',
+  				700: 'rgb(var(--kb-700) / <alpha-value>)',
+  				800: 'rgb(var(--kb-800) / <alpha-value>)',
+  				900: 'rgb(var(--kb-900) / <alpha-value>)',
+  				950: 'rgb(var(--kb-950) / <alpha-value>)'
+  			},
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			card: {

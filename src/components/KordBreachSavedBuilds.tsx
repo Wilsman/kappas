@@ -111,13 +111,13 @@ export function KordBreachSavedBuilds({
         <button
           type="button"
           title="Save this build in your browser, or load one you saved"
-          className="inline-flex h-9 items-center gap-2 border border-border bg-background/50 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-foreground transition-colors hover:border-muted-foreground/30 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70"
+          className="inline-flex h-9 items-center gap-2 border border-border bg-background/50 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-foreground transition-colors hover:border-muted-foreground/30 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-500/70"
         >
           <Save className="h-3.5 w-3.5" aria-hidden="true" />
           Save build
         </button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent data-kord-accent={season.accent}>
         <DialogHeader>
           <DialogTitle>Saved builds</DialogTitle>
           <DialogDescription>
@@ -133,12 +133,12 @@ export function KordBreachSavedBuilds({
               onFocus={(event) => event.target.select()}
               maxLength={40}
               aria-label="Build name"
-              className="h-9 min-w-0 flex-1 border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70"
+              className="h-9 min-w-0 flex-1 border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-500/70"
             />
             <button
               type="submit"
               disabled={!trimmedName}
-              className="h-9 shrink-0 border border-emerald-500/45 bg-emerald-500/10 px-4 text-xs font-bold text-emerald-300 transition-colors hover:bg-emerald-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70 disabled:opacity-40"
+              className="h-9 shrink-0 border border-kb-500/45 bg-kb-500/10 px-4 text-xs font-bold text-kb-300 transition-colors hover:bg-kb-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-500/70 disabled:opacity-40"
             >
               {replacesExisting ? "Replace" : "Save"}
             </button>
@@ -166,7 +166,7 @@ export function KordBreachSavedBuilds({
                       onLoad(build);
                       setIsOpen(false);
                     }}
-                    className="min-w-0 flex-1 px-3 py-2 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500/70"
+                    className="min-w-0 flex-1 px-3 py-2 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-kb-500/70"
                   >
                     <span className="block truncate text-sm font-semibold">
                       {build.name}
@@ -181,7 +181,7 @@ export function KordBreachSavedBuilds({
                     onClick={() => onShare(build.selectedIds)}
                     aria-label={`Copy share link for ${build.name}`}
                     title="Copy share link"
-                    className="p-2 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70"
+                    className="p-2 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-500/70"
                   >
                     <Link2 className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -190,7 +190,7 @@ export function KordBreachSavedBuilds({
                     onClick={() => handleDelete(build)}
                     aria-label={`Delete ${build.name}`}
                     title="Delete"
-                    className="p-2 text-muted-foreground transition-colors hover:text-red-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70"
+                    className="p-2 text-muted-foreground transition-colors hover:text-red-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-500/70"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>

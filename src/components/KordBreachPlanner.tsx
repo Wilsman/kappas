@@ -180,14 +180,14 @@ function ModifierCard({
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         "disabled:pointer-events-none disabled:opacity-50",
         isPositive
-          ? "focus-visible:ring-emerald-500/70"
+          ? "focus-visible:ring-kb-500/70"
           : "focus-visible:ring-red-500/70",
         selected
           ? isPositive
-            ? "border-lime-400/60 bg-[linear-gradient(100deg,rgb(67_95_36_/_0.34)_0%,rgb(25_43_22_/_0.2)_26%,hsl(var(--card))_62%)] shadow-[inset_3px_0_0_rgb(163_230_53_/_0.8),0_0_24px_rgb(132_204_22_/_0.05)]"
+            ? "border-kb-400/60 bg-[linear-gradient(100deg,rgb(var(--kb-tint-strong)_/_0.34)_0%,rgb(var(--kb-tint-dark)_/_0.2)_26%,hsl(var(--card))_62%)] shadow-[inset_3px_0_0_rgb(var(--kb-400)_/_0.8),0_0_24px_rgb(var(--kb-500)_/_0.05)]"
             : "border-red-400/60 bg-[linear-gradient(100deg,rgb(107_38_38_/_0.36)_0%,rgb(53_25_27_/_0.22)_26%,hsl(var(--card))_62%)] shadow-[inset_3px_0_0_rgb(248_113_113_/_0.75),0_0_24px_rgb(239_68_68_/_0.05)]"
           : isPositive
-            ? "border-lime-900/50 bg-[linear-gradient(100deg,rgb(52_76_31_/_0.22)_0%,hsl(var(--card))_42%)] hover:-translate-y-0.5 hover:border-lime-700/60"
+            ? "border-kb-900/50 bg-[linear-gradient(100deg,rgb(var(--kb-tint)_/_0.22)_0%,hsl(var(--card))_42%)] hover:-translate-y-0.5 hover:border-kb-700/60"
             : "border-red-950/70 bg-[linear-gradient(100deg,rgb(79_34_36_/_0.22)_0%,hsl(var(--card))_42%)] hover:-translate-y-0.5 hover:border-red-800/60",
       )}
     >
@@ -196,8 +196,8 @@ function ModifierCard({
           "absolute inset-y-0 left-0 w-px transition-colors",
           isPositive
             ? selected
-              ? "bg-lime-300"
-              : "bg-lime-500/25"
+              ? "bg-kb-300"
+              : "bg-kb-500/25"
             : selected
               ? "bg-red-400"
               : "bg-red-500/25",
@@ -208,7 +208,7 @@ function ModifierCard({
           className={cn(
             "relative flex shrink-0 items-center justify-center self-stretch border-r transition-colors",
             isCompact ? "min-h-10 w-11 pr-2.5" : "min-h-14 w-16 pr-3",
-            isPositive ? "border-lime-700/25" : "border-red-800/30",
+            isPositive ? "border-kb-700/25" : "border-red-800/30",
           )}
           aria-hidden="true"
         >
@@ -229,7 +229,7 @@ function ModifierCard({
             isCompact ? "h-4 w-4" : "h-5 w-5",
             selected
               ? isPositive
-                ? "border-lime-300 bg-lime-300 text-lime-950"
+                ? "border-kb-300 bg-kb-300 text-kb-950"
                 : "border-red-400 bg-red-400 text-red-950"
               : "border-border bg-background/50 group-hover:border-muted-foreground/50",
           )}
@@ -261,7 +261,7 @@ function ModifierCard({
               className={cn(
                 "shrink-0 font-mono font-bold tabular-nums",
                 isCompact ? "text-xs" : "text-sm",
-                isPositive ? "text-lime-300" : "text-red-300",
+                isPositive ? "text-kb-300" : "text-red-300",
               )}
             >
               {formatPoints(modifier.points)}
@@ -336,7 +336,7 @@ function ModifierColumn({
         className={cn(
           "relative flex items-center justify-center gap-4 border-y px-4 text-center",
           isPositive
-            ? "border-lime-900/45 bg-[linear-gradient(90deg,transparent_0%,rgb(41_63_27_/_0.45)_18%,rgb(41_63_27_/_0.45)_82%,transparent_100%)]"
+            ? "border-kb-900/45 bg-[linear-gradient(90deg,transparent_0%,rgb(var(--kb-tint-deep)_/_0.45)_18%,rgb(var(--kb-tint-deep)_/_0.45)_82%,transparent_100%)]"
             : "border-red-950/60 bg-[linear-gradient(90deg,transparent_0%,rgb(69_29_31_/_0.48)_18%,rgb(69_29_31_/_0.48)_82%,transparent_100%)]",
           isCompact ? "mb-2 py-2.5" : "mb-3 py-3",
         )}
@@ -353,7 +353,7 @@ function ModifierColumn({
             <span
               className={cn(
                 "text-[0.55em] tracking-[0.18em]",
-                isPositive ? "text-lime-400" : "text-red-400",
+                isPositive ? "text-kb-400" : "text-red-400",
               )}
             >
               ({pointLabel})
@@ -513,7 +513,7 @@ function ModifierQuickAdd({
         <div>
           <p
             id="kord-breach-quick-add-title"
-            className="text-[10px] font-bold uppercase tracking-[0.24em] text-lime-400"
+            className="text-[10px] font-bold uppercase tracking-[0.24em] text-kb-400"
           >
             Quick add
           </p>
@@ -553,7 +553,7 @@ function ModifierQuickAdd({
             type="button"
             onClick={handleRandomize}
             title="Replace the current choices with a random balanced build"
-            className="inline-flex h-8 items-center gap-1.5 border border-lime-500/45 bg-lime-500/10 px-3 text-[9px] font-bold uppercase tracking-[0.12em] text-lime-300 transition-[border-color,background-color,transform] hover:-translate-y-px hover:border-lime-400/70 hover:bg-lime-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-500/70"
+            className="inline-flex h-8 items-center gap-1.5 border border-kb-500/45 bg-kb-500/10 px-3 text-[9px] font-bold uppercase tracking-[0.12em] text-kb-300 transition-[border-color,background-color,transform] hover:-translate-y-px hover:border-kb-400/70 hover:bg-kb-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-500/70"
           >
             <Dices className="h-3.5 w-3.5" aria-hidden="true" />
             Random build
@@ -562,8 +562,8 @@ function ModifierQuickAdd({
       </div>
 
       <div className="relative">
-        <div className="group flex h-12 items-center border border-border bg-card/90 shadow-[0_12px_32px_rgb(0_0_0_/_0.16)] transition-[border-color,box-shadow] focus-within:border-lime-500/55 focus-within:shadow-[0_0_0_1px_rgb(132_204_22_/_0.12),0_14px_36px_rgb(0_0_0_/_0.24)]">
-          <span className="flex h-full w-12 shrink-0 items-center justify-center border-r border-border text-muted-foreground transition-colors group-focus-within:text-lime-400">
+        <div className="group flex h-12 items-center border border-border bg-card/90 shadow-[0_12px_32px_rgb(0_0_0_/_0.16)] transition-[border-color,box-shadow] focus-within:border-kb-500/55 focus-within:shadow-[0_0_0_1px_rgb(var(--kb-500)_/_0.12),0_14px_36px_rgb(0_0_0_/_0.24)]">
+          <span className="flex h-full w-12 shrink-0 items-center justify-center border-r border-border text-muted-foreground transition-colors group-focus-within:text-kb-400">
             <Search className="h-4 w-4" aria-hidden="true" />
           </span>
           <input
@@ -615,7 +615,7 @@ function ModifierQuickAdd({
                 setActiveIndex(0);
               }}
               aria-label="Clear modifier search"
-              className="mr-1 inline-flex h-9 w-9 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-500/70"
+              className="mr-1 inline-flex h-9 w-9 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-500/70"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -660,7 +660,7 @@ function ModifierQuickAdd({
                       "flex w-full items-center gap-3 border border-transparent px-2.5 py-2 text-left transition-colors focus-visible:outline-none",
                       isActive &&
                         (isPositive
-                          ? "border-lime-800/55"
+                          ? "border-kb-800/55"
                           : "border-red-900/60"),
                     )}
                   >
@@ -668,7 +668,7 @@ function ModifierQuickAdd({
                       className={cn(
                         "flex h-9 w-9 shrink-0 items-center justify-center border-r pr-2",
                         isPositive
-                          ? "border-lime-800/35"
+                          ? "border-kb-800/35"
                           : "border-red-900/40",
                       )}
                     >
@@ -685,7 +685,7 @@ function ModifierQuickAdd({
                       <span
                         className={cn(
                           "mt-0.5 block text-[9px] font-bold uppercase tracking-[0.14em]",
-                          isPositive ? "text-lime-400" : "text-red-400",
+                          isPositive ? "text-kb-400" : "text-red-400",
                         )}
                       >
                         {isPositive ? "Positive" : "Negative"} modifier
@@ -694,7 +694,7 @@ function ModifierQuickAdd({
                     <span
                       className={cn(
                         "shrink-0 font-mono text-xs font-bold tabular-nums",
-                        isPositive ? "text-lime-300" : "text-red-300",
+                        isPositive ? "text-kb-300" : "text-red-300",
                       )}
                     >
                       {formatPoints(modifier.points)}
@@ -702,7 +702,7 @@ function ModifierQuickAdd({
                     <Plus
                       className={cn(
                         "h-3.5 w-3.5 shrink-0",
-                        isPositive ? "text-lime-400" : "text-red-400",
+                        isPositive ? "text-kb-400" : "text-red-400",
                       )}
                       aria-hidden="true"
                     />
@@ -781,7 +781,7 @@ function ModifierQuickAdd({
                       <span
                         className={cn(
                           "font-mono text-[9px] font-bold",
-                          isPositive ? "text-lime-400" : "text-red-400",
+                          isPositive ? "text-kb-400" : "text-red-400",
                         )}
                       >
                         {formatPoints(modifier.points)}
@@ -1057,7 +1057,10 @@ function KordBreachSeasonPlanner({
   }[status.kind];
 
   return (
-    <div className="kord-breach-shell min-h-full bg-background text-foreground">
+    <div
+      data-kord-accent={season.accent}
+      className="kord-breach-shell min-h-full bg-background text-foreground"
+    >
       <div
         data-kord-layout={layout}
         className={cn(
@@ -1068,20 +1071,34 @@ function KordBreachSeasonPlanner({
         )}
       >
         <header className="kord-breach-enter relative border-b border-border/70 pb-6 text-center">
-          <div className="pointer-events-none absolute left-1/2 top-0 h-px w-64 -translate-x-1/2 bg-gradient-to-r from-transparent via-lime-400/50 to-transparent" />
+          <div className="pointer-events-none absolute left-1/2 top-0 h-px w-64 -translate-x-1/2 bg-gradient-to-r from-transparent via-kb-400/50 to-transparent" />
           <div className="flex flex-col gap-6">
             <div className="mx-auto max-w-3xl">
-              <p className="text-[10px] font-bold uppercase tracking-[0.48em] text-lime-400 sm:text-xs">
-                Tarkov Season {String(season.number).padStart(2, "0")}
-              </p>
-              <h1 className="mt-3 inline-flex items-center text-3xl font-black uppercase tracking-[0.09em] text-foreground sm:text-4xl lg:text-5xl">
-                <span className="rounded-[2px] bg-foreground px-2.5 py-1 text-background shadow-[0_0_28px_rgb(255_255_255_/_0.12)] sm:px-3">
-                  {season.titleParts[0]}
-                </span>
-                <span className="kord-breach-word relative ml-2 sm:ml-3">
-                  {season.titleParts[1]}
-                </span>
-              </h1>
+              {season.logoUrl ? (
+                <h1 className="flex justify-center pt-3">
+                  <img
+                    src={season.logoUrl}
+                    alt={`${season.titleParts.join(" ")}, Tarkov Season ${season.number}`}
+                    width={478}
+                    height={176}
+                    className="h-20 w-auto drop-shadow-[0_0_24px_rgb(var(--kb-500)_/_0.22)] sm:h-24 lg:h-28"
+                  />
+                </h1>
+              ) : (
+                <>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.48em] text-kb-400 sm:text-xs">
+                    Tarkov Season {String(season.number).padStart(2, "0")}
+                  </p>
+                  <h1 className="mt-3 inline-flex items-center text-3xl font-black uppercase tracking-[0.09em] text-foreground sm:text-4xl lg:text-5xl">
+                    <span className="rounded-[2px] bg-foreground px-2.5 py-1 text-background shadow-[0_0_28px_rgb(255_255_255_/_0.12)] sm:px-3">
+                      {season.titleParts[0]}
+                    </span>
+                    <span className="kord-breach-word relative ml-2 sm:ml-3">
+                      {season.titleParts[1]}
+                    </span>
+                  </h1>
+                </>
+              )}
               <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
                 Build your seasonal character. Positive modifiers cost points;
                 negative modifiers grant them. Your total must be{" "}
@@ -1120,7 +1137,7 @@ function KordBreachSeasonPlanner({
                       title={getSeasonLabel(option)}
                       className="h-8 min-w-0 gap-1.5 rounded-none border-r border-border px-2.5 text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground last:border-r-0 hover:bg-muted/40 hover:text-foreground data-[state=on]:bg-muted data-[state=on]:text-foreground sm:text-[10px]"
                     >
-                      <span className="font-mono text-lime-400">
+                      <span className="font-mono text-kb-400">
                         S{option.number}
                       </span>
                       {option.titleParts.join(" ")}
@@ -1224,7 +1241,7 @@ function KordBreachSeasonPlanner({
                   <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
                     {modifier.effects.map((effect, index) => (
                       <span key={effect}>
-                        {index > 0 && " "}
+                        {index > 0 && ". "}
                         <EffectText effect={effect} />
                       </span>
                     ))}
@@ -1294,7 +1311,7 @@ function KordBreachSeasonPlanner({
                     </span>
                     <span>
                       Cost points{" "}
-                      <strong className="text-lime-400">
+                      <strong className="text-kb-400">
                         −{balance.pointsSpent}
                       </strong>
                     </span>
@@ -1326,7 +1343,7 @@ function KordBreachSeasonPlanner({
                   onClick={() => onShare(Array.from(selectedIds))}
                   disabled={selectedIds.size === 0}
                   title="Copy a link that shows these perks on one page"
-                  className="inline-flex h-9 items-center gap-2 border border-border bg-background/50 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-foreground transition-colors hover:border-muted-foreground/30 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70 disabled:cursor-not-allowed disabled:opacity-35"
+                  className="inline-flex h-9 items-center gap-2 border border-border bg-background/50 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-foreground transition-colors hover:border-muted-foreground/30 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-500/70 disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   <Share2 className="h-3.5 w-3.5" />
                   Share
@@ -1334,7 +1351,7 @@ function KordBreachSeasonPlanner({
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="inline-flex h-9 items-center gap-2 border border-border bg-background/50 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-foreground transition-colors hover:border-muted-foreground/30 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70"
+                  className="inline-flex h-9 items-center gap-2 border border-border bg-background/50 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-foreground transition-colors hover:border-muted-foreground/30 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-500/70"
                 >
                   <Copy className="h-3.5 w-3.5" />
                   Copy build
@@ -1344,7 +1361,7 @@ function KordBreachSeasonPlanner({
                   onClick={handleSaveImage}
                   disabled={selectedIds.size === 0 || isSavingImage}
                   title="Download this build as a shareable PNG"
-                  className="inline-flex h-9 items-center gap-2 border border-lime-500/45 bg-lime-500/10 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-lime-300 transition-[border-color,background-color,transform] hover:-translate-y-px hover:border-lime-400/70 hover:bg-lime-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-500/70 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-35"
+                  className="inline-flex h-9 items-center gap-2 border border-kb-500/45 bg-kb-500/10 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-kb-300 transition-[border-color,background-color,transform] hover:-translate-y-px hover:border-kb-400/70 hover:bg-kb-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-500/70 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   {isSavingImage ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1357,7 +1374,7 @@ function KordBreachSeasonPlanner({
                   type="button"
                   onClick={() => setSelectedIds(new Set())}
                   disabled={selectedIds.size === 0}
-                  className="inline-flex h-9 items-center gap-2 border border-border px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:border-muted-foreground/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70 disabled:cursor-not-allowed disabled:opacity-35"
+                  className="inline-flex h-9 items-center gap-2 border border-border px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:border-muted-foreground/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kb-500/70 disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   Reset
