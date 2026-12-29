@@ -1,3 +1,4 @@
+import { getLocalAchievementIcon } from "@/data/achievementIcons";
 import {
   TaskData,
   TaskObjective,
@@ -1824,7 +1825,10 @@ const normalizeJsonAchievements = (
     return [
       {
         id: achievement.id,
-        imageLink: achievement.imageLink ?? buildIconLink(`achievement-${achievement.id}`),
+        imageLink:
+          achievement.imageLink ??
+          getLocalAchievementIcon(achievement.id) ??
+          buildIconLink(`achievement-${achievement.id}`),
         name: translate(taskTranslations, achievement.name, achievement.id),
         description: translate(
           taskTranslations,

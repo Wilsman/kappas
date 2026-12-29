@@ -150,6 +150,27 @@ describe("fetchCombinedData", () => {
     localStorage.clear();
   });
 
+  it("should use bundled icons only for achievements tarkov.dev has no image for", async () => {
+    mockCombinedJsonApi({
+      tasks: {},
+      achievements: {
+        bundled: { id: "6b1575494ee02bd85f35cd86" },
+        hosted: { id: "a1" },
+        fromApi: { id: "6b1575494ee02bd85f35cd88", imageLink: "api.png" },
+      },
+    });
+
+    const result = await fetchCombinedData();
+
+    expect(
+      result.achievements.data.achievements.map(({ imageLink }) => imageLink),
+    ).toEqual([
+      "/achievements/6b1575494ee02bd85f35cd86.webp",
+      "https://assets.tarkov.dev/achievement-a1-icon.webp",
+      "api.png",
+    ]);
+  });
+
   it("uses JSON endpoints as the primary data source and normalizes app data", async () => {
     const tasksPayload = {
       data: {
