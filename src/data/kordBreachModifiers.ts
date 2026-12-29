@@ -6,6 +6,8 @@ export interface KordBreachModifier {
   category: KordBreachModifierCategory;
   points: number;
   effects: readonly string[];
+  /** Ids that cannot be picked together with this one; list it on both sides. */
+  conflictsWith?: readonly string[];
 }
 
 export const KORD_BREACH_GLOBAL_MODIFIERS = [
@@ -484,12 +486,13 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
       "Movement speed is reduced by 5%",
       "Maximum carry weight is increased by 30 kg (Overweight threshold increased by 5 kg)",
     ],
+    conflictsWith: ["sprinter"],
   },
   {
     id: "cold-blooded",
     name: "Cold-Blooded",
     category: "positive",
-    points: -4,
+    points: -2,
     effects: [
       "Your in-raid body temperature is lower, making you significantly harder to see with thermal optics",
     ],
@@ -507,7 +510,7 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
     id: "peacekeepers-insurance",
     name: "Peacekeeper's Insurance",
     category: "positive",
-    points: -4,
+    points: -3,
     effects: ["Peacekeeper provides gear insurance service for Euros"],
   },
   {
@@ -523,7 +526,7 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
     category: "positive",
     points: -4,
     effects: [
-      "Mechanical keys and keycards have a 50% chance not to lose durability when used",
+      "Mechanical keys and keycards have a 40% chance not to lose durability when used",
     ],
   },
   {
@@ -597,6 +600,7 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
     category: "positive",
     points: -4,
     effects: ["Running speed is increased by 15%"],
+    conflictsWith: ["heavyweight"],
   },
   {
     id: "thrombophilia",
@@ -609,7 +613,7 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
     id: "prodigy",
     name: "Prodigy",
     category: "positive",
-    points: -4,
+    points: -3,
     effects: ["Skill progression speed is increased by 20%"],
   },
   {
@@ -666,7 +670,7 @@ export const UNTAR_CONTROL_NEGATIVE_MODIFIERS = [
     id: "extrovert",
     name: "Extrovert",
     category: "negative",
-    points: 3,
+    points: 1,
     effects: ["Skill progression speed is decreased by 30% when playing solo"],
   },
   {
@@ -733,7 +737,7 @@ export const UNTAR_CONTROL_NEGATIVE_MODIFIERS = [
     id: "deadline",
     name: "Deadline",
     category: "negative",
-    points: 4,
+    points: 3,
     effects: [
       "You must reach any ending within 30 days. Failure to meet the deadline results in a wipe for the seasonal character",
     ],
@@ -766,7 +770,7 @@ export const UNTAR_CONTROL_NEGATIVE_MODIFIERS = [
     id: "exhaustion",
     name: "Exhaustion",
     category: "negative",
-    points: 5,
+    points: 4,
     effects: ["Arm and leg stamina is reduced by 20 points"],
   },
   {
@@ -801,7 +805,7 @@ export const UNTAR_CONTROL_NEGATIVE_MODIFIERS = [
     id: "personality-vacuum",
     name: "Personality Vacuum",
     category: "negative",
-    points: 6,
+    points: 5,
     effects: [
       "Charisma skill cannot be increased",
       "All trader items and services cost 50% more",

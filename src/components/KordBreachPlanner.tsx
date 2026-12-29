@@ -42,6 +42,7 @@ import {
   calculateKordBreachBalance,
   createRandomKordBreachBuild,
   findExactKordBreachSuggestions,
+  findKordBreachConflict,
   formatKordBreachBuildSummary,
   getKordBreachIconSlug,
   getKordBreachSeasonStorageKeys,
@@ -149,11 +150,13 @@ async function copyText(text: string) {
 function ModifierCard({
   modifier,
   selected,
+  conflict,
   onToggle,
   layout,
 }: {
   modifier: KordBreachModifier;
   selected: boolean;
+  conflict?: KordBreachModifier;
   onToggle: () => void;
   layout: KordBreachLayout;
 }) {
@@ -164,11 +167,13 @@ function ModifierCard({
     <button
       type="button"
       aria-pressed={selected}
+      disabled={!selected && conflict !== undefined}
       onClick={onToggle}
       className={cn(
         "group relative h-full w-full overflow-hidden border text-left transition-[border-color,background-color,transform,box-shadow] duration-200",
         isCompact ? "px-3 py-2.5" : "px-4 py-3.5",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        "disabled:pointer-events-none disabled:opacity-50",
         isPositive
           ? "focus-visible:ring-emerald-500/70"
           : "focus-visible:ring-red-500/70",
@@ -276,6 +281,18 @@ function ModifierCard({
                 <EffectText effect={effect} />
               </span>
             ))}
+            {!selected && conflict && (
+              <span
+                className={cn(
+                  "block font-bold text-amber-300",
+                  isCompact
+                    ? "text-[10px] leading-[1.45]"
+                    : "text-xs leading-relaxed",
+                )}
+              >
+                Can&apos;t be combined with {conflict.name}
+              </span>
+            )}
           </span>
         </span>
       </span>
@@ -300,9 +317,10 @@ function ModifierColumn({
 }) {
   const isPositive = modifiers[0]?.category === "positive";
   const isCompact = layout === "compact";
-  const selectedCount = modifiers.filter((modifier) =>
+  const selectedModifiers = modifiers.filter((modifier) =>
     selectedIds.has(modifier.id),
-  ).length;
+  );
+  const selectedCount = selectedModifiers.length;
 
   return (
     <section aria-labelledby={`${modifiers[0]?.category}-modifiers-title`}>
@@ -355,6 +373,7 @@ function ModifierColumn({
             key={modifier.id}
             modifier={modifier}
             selected={selectedIds.has(modifier.id)}
+            conflict={findKordBreachConflict(modifier, selectedModifiers)}
             onToggle={() => onToggle(modifier.id)}
             layout={layout}
           />
@@ -394,8 +413,16 @@ function ModifierQuickAdd({
   const matches = useMemo(() => {
     if (!normalizedQuery) return [];
 
+    const selectedModifiers = getKordBreachSelectedModifiers(
+      selectedIds,
+      season.personalModifiers,
+    );
     return season.personalModifiers
-      .filter((modifier) => !selectedIds.has(modifier.id))
+      .filter(
+        (modifier) =>
+          !selectedIds.has(modifier.id) &&
+          !findKordBreachConflict(modifier, selectedModifiers),
+      )
       .map((modifier) => ({
         modifier,
         score: getModifierSearchScore(modifier, normalizedQuery),
@@ -676,7 +703,7 @@ function ModifierQuickAdd({
               })
             ) : (
               <p className="px-3 py-3 text-xs text-muted-foreground">
-                No unselected modifier matches “{query.trim()}”.
+                No available modifier matches “{query.trim()}”.
               </p>
             )}
           </div>

@@ -132,6 +132,14 @@ export function sanitizeKordBreachModifierIds(
   );
 }
 
+/** Returns the first already-picked modifier that rules this one out. */
+export function findKordBreachConflict(
+  modifier: KordBreachModifier,
+  picked: readonly KordBreachModifier[],
+): KordBreachModifier | undefined {
+  return picked.find((other) => modifier.conflictsWith?.includes(other.id));
+}
+
 export function parseStoredKordBreachSelection(
   raw: string | null,
   modifiers: readonly KordBreachModifier[] = KORD_BREACH_PERSONAL_MODIFIERS,
@@ -144,7 +152,18 @@ export function parseStoredKordBreachSelection(
       selectedIds?: unknown;
     };
     if (parsed?.version !== KORD_BREACH_STORAGE_VERSION) return [];
-    return sanitizeKordBreachModifierIds(parsed.selectedIds, modifiers);
+    // Builds saved before a conflict was added keep only the first pick.
+    const kept: KordBreachModifier[] = [];
+    for (const id of sanitizeKordBreachModifierIds(
+      parsed.selectedIds,
+      modifiers,
+    )) {
+      const modifier = modifiers.find((candidate) => candidate.id === id);
+      if (modifier && !findKordBreachConflict(modifier, kept)) {
+        kept.push(modifier);
+      }
+    }
+    return kept.map((modifier) => modifier.id);
   } catch {
     return [];
   }
@@ -258,6 +277,7 @@ function buildRandomKordBreachSubsetsByTotal(
     const value = Math.abs(modifier.points);
 
     for (const [total, subset] of existingSubsets) {
+      if (findKordBreachConflict(modifier, subset)) continue;
       const nextTotal = total + value;
       if (!subsetsByTotal.has(nextTotal) || random() < 0.35) {
         subsetsByTotal.set(nextTotal, [...subset, modifier]);
@@ -350,7 +370,9 @@ export function findExactKordBreachSuggestions(
   const candidates = modifiers
     .filter(
       (modifier) =>
-        modifier.category === neededCategory && !selected.has(modifier.id),
+        modifier.category === neededCategory &&
+        !selected.has(modifier.id) &&
+        !findKordBreachConflict(modifier, selectedModifiers),
     )
     .sort((a, b) => a.name.localeCompare(b.name));
   const matches: KordBreachModifier[][] = [];
@@ -369,6 +391,7 @@ export function findExactKordBreachSuggestions(
       const candidate = candidates[index];
       const value = Math.abs(candidate.points);
       if (value > remaining) continue;
+      if (findKordBreachConflict(candidate, current)) continue;
       current.push(candidate);
       search(index + 1, remaining - value, current);
       current.pop();

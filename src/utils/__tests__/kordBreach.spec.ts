@@ -80,6 +80,52 @@ describe("UNTAR Control (Season 2) modifier data", () => {
     });
   });
 
+  it("uses the rebalanced values", () => {
+    const points = Object.fromEntries(
+      UNTAR_CONTROL_PERSONAL_MODIFIERS.map(({ id, points }) => [id, points]),
+    );
+    expect(points).toMatchObject({
+      "cold-blooded": -2,
+      prodigy: -3,
+      "peacekeepers-insurance": -3,
+      extrovert: 1,
+      deadline: 3,
+      exhaustion: 4,
+      "personality-vacuum": 5,
+    });
+    expect(findUntar("safecracker")?.effects[0]).toContain("40% chance");
+  });
+
+  it("never combines Heavyweight with Sprinter", () => {
+    const modifiers = UNTAR_CONTROL_PERSONAL_MODIFIERS;
+    const pair = ["heavyweight", "sprinter"];
+    const hasPair = (build: readonly { id: string }[]) =>
+      pair.every((id) => build.some((modifier) => modifier.id === id));
+
+    for (const order of [pair, [...pair].reverse()]) {
+      const stored = serializeKordBreachSelection(order, modifiers);
+      expect(parseStoredKordBreachSelection(stored, modifiers)).toEqual([
+        order[0],
+      ]);
+    }
+
+    // Only the pair (-2, -4) could spend these 6 points.
+    const pool = modifiers.filter(({ id }) =>
+      [...pair, "no-love-from-fence", "exhaustion"].includes(id),
+    );
+    const granted = ["no-love-from-fence", "exhaustion"];
+    expect(findExactKordBreachSuggestions(granted, 3, pool)).toEqual([]);
+    expect(
+      findExactKordBreachSuggestions(["heavyweight", ...granted], 3, pool),
+    ).toEqual([]);
+
+    for (let run = 0; run < 100; run += 1) {
+      expect(
+        hasPair(createRandomKordBreachBuild([], Math.random, pool)),
+      ).toBe(false);
+    }
+  });
+
   it("has an icon file for every modifier in every season", () => {
     const iconDir = path.resolve(process.cwd(), "public/kord-breach/icons");
     const missing = KORD_BREACH_SEASONS.flatMap((season) => [
