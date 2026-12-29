@@ -42,7 +42,7 @@ import {
   calculateKordBreachBalance,
   createRandomKordBreachBuild,
   findExactKordBreachSuggestions,
-  findKordBreachConflict,
+  findKordBreachConflicts,
   formatKordBreachBuildSummary,
   getKordBreachIconSlug,
   getKordBreachSeasonStorageKeys,
@@ -150,13 +150,13 @@ async function copyText(text: string) {
 function ModifierCard({
   modifier,
   selected,
-  conflict,
+  conflicts,
   onToggle,
   layout,
 }: {
   modifier: KordBreachModifier;
   selected: boolean;
-  conflict?: KordBreachModifier;
+  conflicts: readonly KordBreachModifier[];
   onToggle: () => void;
   layout: KordBreachLayout;
 }) {
@@ -167,7 +167,7 @@ function ModifierCard({
     <button
       type="button"
       aria-pressed={selected}
-      disabled={!selected && conflict !== undefined}
+      disabled={!selected && conflicts.length > 0}
       onClick={onToggle}
       className={cn(
         "group relative h-full w-full overflow-hidden border text-left transition-[border-color,background-color,transform,box-shadow] duration-200",
@@ -281,7 +281,7 @@ function ModifierCard({
                 <EffectText effect={effect} />
               </span>
             ))}
-            {!selected && conflict && (
+            {!selected && conflicts.length > 0 && (
               <span
                 className={cn(
                   "block font-bold text-amber-300",
@@ -290,7 +290,8 @@ function ModifierCard({
                     : "text-xs leading-relaxed",
                 )}
               >
-                Can&apos;t be combined with {conflict.name}
+                Can&apos;t be combined with{" "}
+                {conflicts.map((conflict) => conflict.name).join(", ")}
               </span>
             )}
           </span>
@@ -305,6 +306,7 @@ function ModifierColumn({
   pointLabel,
   modifiers,
   selectedIds,
+  selectedModifiers,
   onToggle,
   layout,
 }: {
@@ -312,15 +314,16 @@ function ModifierColumn({
   pointLabel: string;
   modifiers: readonly KordBreachModifier[];
   selectedIds: Set<string>;
+  /** Picks from both columns, since conflicts can cross them. */
+  selectedModifiers: readonly KordBreachModifier[];
   onToggle: (id: string) => void;
   layout: KordBreachLayout;
 }) {
   const isPositive = modifiers[0]?.category === "positive";
   const isCompact = layout === "compact";
-  const selectedModifiers = modifiers.filter((modifier) =>
+  const selectedCount = modifiers.filter((modifier) =>
     selectedIds.has(modifier.id),
-  );
-  const selectedCount = selectedModifiers.length;
+  ).length;
 
   return (
     <section aria-labelledby={`${modifiers[0]?.category}-modifiers-title`}>
@@ -373,7 +376,7 @@ function ModifierColumn({
             key={modifier.id}
             modifier={modifier}
             selected={selectedIds.has(modifier.id)}
-            conflict={findKordBreachConflict(modifier, selectedModifiers)}
+            conflicts={findKordBreachConflicts(modifier, selectedModifiers)}
             onToggle={() => onToggle(modifier.id)}
             layout={layout}
           />
@@ -421,7 +424,7 @@ function ModifierQuickAdd({
       .filter(
         (modifier) =>
           !selectedIds.has(modifier.id) &&
-          !findKordBreachConflict(modifier, selectedModifiers),
+          findKordBreachConflicts(modifier, selectedModifiers).length === 0,
       )
       .map((modifier) => ({
         modifier,
@@ -1373,6 +1376,7 @@ function KordBreachSeasonPlanner({
             title="Positive"
             modifiers={season.positiveModifiers}
             selectedIds={selectedIds}
+            selectedModifiers={selectedModifiers}
             onToggle={toggleModifier}
             layout={layout}
           />
@@ -1381,6 +1385,7 @@ function KordBreachSeasonPlanner({
             title="Negative"
             modifiers={season.negativeModifiers}
             selectedIds={selectedIds}
+            selectedModifiers={selectedModifiers}
             onToggle={toggleModifier}
             layout={layout}
           />

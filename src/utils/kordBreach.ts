@@ -132,12 +132,19 @@ export function sanitizeKordBreachModifierIds(
   );
 }
 
-/** Returns the first already-picked modifier that rules this one out. */
-export function findKordBreachConflict(
+/** Returns the already-picked modifiers that rule this one out. */
+export function findKordBreachConflicts(
   modifier: KordBreachModifier,
   picked: readonly KordBreachModifier[],
-): KordBreachModifier | undefined {
-  return picked.find((other) => modifier.conflictsWith?.includes(other.id));
+): KordBreachModifier[] {
+  return picked.filter((other) => modifier.conflictsWith?.includes(other.id));
+}
+
+function hasKordBreachConflict(
+  modifier: KordBreachModifier,
+  picked: readonly KordBreachModifier[],
+): boolean {
+  return findKordBreachConflicts(modifier, picked).length > 0;
 }
 
 export function parseStoredKordBreachSelection(
@@ -159,7 +166,7 @@ export function parseStoredKordBreachSelection(
       modifiers,
     )) {
       const modifier = modifiers.find((candidate) => candidate.id === id);
-      if (modifier && !findKordBreachConflict(modifier, kept)) {
+      if (modifier && !hasKordBreachConflict(modifier, kept)) {
         kept.push(modifier);
       }
     }
@@ -250,11 +257,13 @@ export function calculateKordBreachBalance(
   );
 }
 
-function shuffleKordBreachModifiers(
-  modifiers: readonly KordBreachModifier[],
+const RANDOM_BUILD_ATTEMPTS = 25;
+
+function shuffleKordBreachItems<T>(
+  items: readonly T[],
   random: () => number,
-) {
-  const shuffled = [...modifiers];
+): T[] {
+  const shuffled = [...items];
   for (let index = shuffled.length - 1; index > 0; index -= 1) {
     const randomValue = Math.min(Math.max(random(), 0), 0.999999999);
     const swapIndex = Math.floor(randomValue * (index + 1));
@@ -272,12 +281,12 @@ function buildRandomKordBreachSubsetsByTotal(
 ) {
   const subsetsByTotal = new Map<number, KordBreachModifier[]>([[0, []]]);
 
-  for (const modifier of shuffleKordBreachModifiers(modifiers, random)) {
+  for (const modifier of shuffleKordBreachItems(modifiers, random)) {
     const existingSubsets = Array.from(subsetsByTotal.entries());
     const value = Math.abs(modifier.points);
 
     for (const [total, subset] of existingSubsets) {
-      if (findKordBreachConflict(modifier, subset)) continue;
+      if (hasKordBreachConflict(modifier, subset)) continue;
       const nextTotal = total + value;
       if (!subsetsByTotal.has(nextTotal) || random() < 0.35) {
         subsetsByTotal.set(nextTotal, [...subset, modifier]);
@@ -297,28 +306,34 @@ export function createRandomKordBreachBuild(
   const available = modifiers.filter(
     (modifier) => !blacklisted.has(modifier.id),
   );
-  const positivesByTotal = buildRandomKordBreachSubsetsByTotal(
-    available.filter((modifier) => modifier.category === "positive"),
-    random,
+  const positives = available.filter(
+    (modifier) => modifier.category === "positive",
   );
-  const negativesByTotal = buildRandomKordBreachSubsetsByTotal(
-    available.filter((modifier) => modifier.category === "negative"),
-    random,
+  const negatives = available.filter(
+    (modifier) => modifier.category === "negative",
   );
-  const sharedTotals = Array.from(positivesByTotal.keys())
-    .filter((total) => total > 0 && negativesByTotal.has(total))
-    .sort((left, right) => left - right);
 
-  if (sharedTotals.length === 0) return [];
+  // Each attempt samples one positive side per total, so conflicts can rule out
+  // every sampled side even when a balanced build exists. Resample a few times.
+  for (let attempt = 0; attempt < RANDOM_BUILD_ATTEMPTS; attempt += 1) {
+    const positiveSides = shuffleKordBreachItems(
+      Array.from(
+        buildRandomKordBreachSubsetsByTotal(positives, random),
+      ).filter(([total]) => total > 0),
+      random,
+    );
+    for (const [total, positiveSide] of positiveSides) {
+      const negativeSide = buildRandomKordBreachSubsetsByTotal(
+        negatives.filter(
+          (modifier) => !hasKordBreachConflict(modifier, positiveSide),
+        ),
+        random,
+      ).get(total);
+      if (negativeSide) return [...positiveSide, ...negativeSide];
+    }
+  }
 
-  const randomValue = Math.min(Math.max(random(), 0), 0.999999999);
-  const selectedTotal =
-    sharedTotals[Math.floor(randomValue * sharedTotals.length)];
-
-  return [
-    ...(positivesByTotal.get(selectedTotal) ?? []),
-    ...(negativesByTotal.get(selectedTotal) ?? []),
-  ];
+  return [];
 }
 
 export function getKordBreachStatus(
@@ -372,7 +387,7 @@ export function findExactKordBreachSuggestions(
       (modifier) =>
         modifier.category === neededCategory &&
         !selected.has(modifier.id) &&
-        !findKordBreachConflict(modifier, selectedModifiers),
+        !hasKordBreachConflict(modifier, selectedModifiers),
     )
     .sort((a, b) => a.name.localeCompare(b.name));
   const matches: KordBreachModifier[][] = [];
@@ -391,7 +406,7 @@ export function findExactKordBreachSuggestions(
       const candidate = candidates[index];
       const value = Math.abs(candidate.points);
       if (value > remaining) continue;
-      if (findKordBreachConflict(candidate, current)) continue;
+      if (hasKordBreachConflict(candidate, current)) continue;
       current.push(candidate);
       search(index + 1, remaining - value, current);
       current.pop();

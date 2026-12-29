@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_KORD_BREACH_SEASON_ID,
   findKordBreachSeasonBySlug,
+  getKordBreachSeason,
   getSeasonPerksPath,
   KORD_BREACH_ALL_MODIFIERS,
   KORD_BREACH_GLOBAL_MODIFIERS,
@@ -23,6 +24,7 @@ import {
   calculateKordBreachBalance,
   createRandomKordBreachBuild,
   findExactKordBreachSuggestions,
+  findKordBreachConflicts,
   formatKordBreachBuildSummary,
   getKordBreachIconSlug,
   getKordBreachSeasonStorageKeys,
@@ -138,6 +140,52 @@ describe("UNTAR Control (Season 2) modifier data", () => {
   });
 });
 
+describe.each([
+  ["season-1", 17],
+  ["season-2", 47],
+] as const)("%s incompatible pairs", (seasonId, pairCount) => {
+  const modifiers = getKordBreachSeason(seasonId).personalModifiers;
+  const hasConflict = (build: typeof modifiers) =>
+    build.some((modifier) => findKordBreachConflicts(modifier, build).length);
+
+  it("lists every pair on both sides", () => {
+    const listed = modifiers.flatMap((modifier) =>
+      (modifier.conflictsWith ?? []).map((id) => [modifier.id, id]),
+    );
+    expect(listed).toHaveLength(pairCount * 2);
+    expect(new Set(listed.map((pair) => pair.join("|"))).size).toBe(
+      pairCount * 2,
+    );
+    for (const [id, otherId] of listed) {
+      expect(otherId).not.toBe(id);
+      expect(
+        modifiers.find((modifier) => modifier.id === otherId)?.conflictsWith,
+      ).toContain(id);
+    }
+  });
+
+  it("never suggests a conflicting combination", () => {
+    for (const modifier of modifiers) {
+      for (const match of findExactKordBreachSuggestions(
+        [modifier.id],
+        3,
+        modifiers,
+      )) {
+        expect(hasConflict([modifier, ...match])).toBe(false);
+      }
+    }
+  });
+
+  it("only rolls balanced random builds without conflicts", () => {
+    for (let run = 0; run < 100; run += 1) {
+      const build = createRandomKordBreachBuild([], Math.random, modifiers);
+      expect(build.length).toBeGreaterThan(0);
+      expect(calculateKordBreachBalance(build).balance).toBe(0);
+      expect(hasConflict(build)).toBe(false);
+    }
+  });
+});
+
 describe("Kord Breach seasons", () => {
   it("defaults to Season 2 and restores a stored season", () => {
     expect(DEFAULT_KORD_BREACH_SEASON_ID).toBe("season-2");
@@ -230,8 +278,8 @@ describe("Kord Breach modifier data", () => {
   it("contains the announced global and personal modifier counts", () => {
     expect(KORD_BREACH_GLOBAL_MODIFIERS).toHaveLength(6);
     expect(KORD_BREACH_POSITIVE_MODIFIERS).toHaveLength(19);
-    expect(KORD_BREACH_NEGATIVE_MODIFIERS).toHaveLength(14);
-    expect(KORD_BREACH_ALL_MODIFIERS).toHaveLength(39);
+    expect(KORD_BREACH_NEGATIVE_MODIFIERS).toHaveLength(15);
+    expect(KORD_BREACH_ALL_MODIFIERS).toHaveLength(40);
   });
 
   it("uses unique ids and correctly signed personal values", () => {

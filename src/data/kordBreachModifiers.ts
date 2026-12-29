@@ -67,6 +67,7 @@ export const KORD_BREACH_POSITIVE_MODIFIERS = [
     category: "positive",
     points: -3,
     effects: ["Arm and leg stamina is consumed 20% slower"],
+    conflictsWith: ["exhaustion", "sprinter"],
   },
   {
     id: "bushborne",
@@ -102,6 +103,7 @@ export const KORD_BREACH_POSITIVE_MODIFIERS = [
       "Bolt-action Rifles skill leveling speed is increased by 100%",
       "Bolt-action Rifles skill starts at level 25",
     ],
+    conflictsWith: ["average"],
   },
   {
     id: "diet",
@@ -116,6 +118,7 @@ export const KORD_BREACH_POSITIVE_MODIFIERS = [
     category: "positive",
     points: -2,
     effects: ["Bleeding chance is decreased by 25%"],
+    conflictsWith: ["hemophilia"],
   },
   {
     id: "hypodipsia",
@@ -123,6 +126,7 @@ export const KORD_BREACH_POSITIVE_MODIFIERS = [
     category: "positive",
     points: -2,
     effects: ["Hydration is consumed 20% slower"],
+    conflictsWith: ["polydipsia"],
   },
   {
     id: "polyphagia",
@@ -130,6 +134,7 @@ export const KORD_BREACH_POSITIVE_MODIFIERS = [
     category: "positive",
     points: -2,
     effects: ["Energy is consumed 20% slower"],
+    conflictsWith: ["chronic-fatigue-syndrome", "youth"],
   },
   {
     id: "sturdy-bones",
@@ -140,6 +145,7 @@ export const KORD_BREACH_POSITIVE_MODIFIERS = [
       "Limb fracture chance is decreased by 25%",
       "Falling from heights deals 20% less damage",
     ],
+    conflictsWith: ["osteoporosis"],
   },
   {
     id: "average",
@@ -149,6 +155,7 @@ export const KORD_BREACH_POSITIVE_MODIFIERS = [
     effects: [
       "All character skills are set to level 25 but cannot be leveled further (Excluding Crafting skill)",
     ],
+    conflictsWith: ["hercules", "incompetent", "prodigy", "the-tarkov-shooter"],
   },
   {
     id: "kappa-protocol",
@@ -163,6 +170,7 @@ export const KORD_BREACH_POSITIVE_MODIFIERS = [
     category: "positive",
     points: -5,
     effects: ["Skill experience gain is increased by 30%"],
+    conflictsWith: ["average", "incompetent"],
   },
   {
     id: "lucky",
@@ -170,6 +178,7 @@ export const KORD_BREACH_POSITIVE_MODIFIERS = [
     category: "positive",
     points: -1,
     effects: ["Audentes fortuna iuvat!"],
+    conflictsWith: ["unlucky"],
   },
   {
     id: "safecracker",
@@ -198,6 +207,7 @@ export const KORD_BREACH_POSITIVE_MODIFIERS = [
       "Energy is consumed 20% slower",
       "Arm and leg stamina is increased by 10",
     ],
+    conflictsWith: ["chronic-fatigue-syndrome", "exhaustion", "polyphagia"],
   },
   {
     id: "hercules",
@@ -205,6 +215,7 @@ export const KORD_BREACH_POSITIVE_MODIFIERS = [
     category: "positive",
     points: -5,
     effects: ["Strength and Endurance skills start at level 15"],
+    conflictsWith: ["average"],
   },
   {
     id: "sprinter",
@@ -212,6 +223,7 @@ export const KORD_BREACH_POSITIVE_MODIFIERS = [
     category: "positive",
     points: -3,
     effects: ["Running speed is increased by 5%"],
+    conflictsWith: ["marathon-runner", "third-leg"],
   },
 ] as const satisfies readonly KordBreachModifier[];
 
@@ -222,6 +234,7 @@ export const KORD_BREACH_NEGATIVE_MODIFIERS = [
     category: "negative",
     points: 2,
     effects: ["Bleeding chance is increased by 25%"],
+    conflictsWith: ["thrombophilia"],
   },
   {
     id: "osteoporosis",
@@ -232,6 +245,7 @@ export const KORD_BREACH_NEGATIVE_MODIFIERS = [
       "Limb fracture chance is increased by 25%",
       "Falling from heights deals 20% more damage",
     ],
+    conflictsWith: ["sturdy-bones"],
   },
   {
     id: "well-that-hurt",
@@ -249,6 +263,7 @@ export const KORD_BREACH_NEGATIVE_MODIFIERS = [
       "All character skills are leveled 25% slower (Excluding Bolt-action Rifles)",
       "All character skills can only be increased up to level 30 (Excluding Crafting)",
     ],
+    conflictsWith: ["average", "prodigy"],
   },
   {
     id: "polydipsia",
@@ -256,6 +271,7 @@ export const KORD_BREACH_NEGATIVE_MODIFIERS = [
     category: "negative",
     points: 2,
     effects: ["Hydration is consumed 15% faster"],
+    conflictsWith: ["hypodipsia"],
   },
   {
     id: "chronic-fatigue-syndrome",
@@ -263,6 +279,7 @@ export const KORD_BREACH_NEGATIVE_MODIFIERS = [
     category: "negative",
     points: 2,
     effects: ["Energy is consumed 20% faster"],
+    conflictsWith: ["polyphagia", "youth"],
   },
   {
     id: "personality-vacuum",
@@ -273,6 +290,7 @@ export const KORD_BREACH_NEGATIVE_MODIFIERS = [
       "Charisma skill cannot be increased",
       "All trader items cost 20% more",
     ],
+    conflictsWith: ["third-leg"],
   },
   {
     id: "dr-jekyll",
@@ -317,6 +335,7 @@ export const KORD_BREACH_NEGATIVE_MODIFIERS = [
       "Movement speed is decreased by 1%",
       "Buying items at Therapist is 5% cheaper",
     ],
+    conflictsWith: ["personality-vacuum", "sprinter"],
   },
   {
     id: "unlucky",
@@ -324,6 +343,7 @@ export const KORD_BREACH_NEGATIVE_MODIFIERS = [
     category: "negative",
     points: 1,
     effects: ["Your bad luck can sometimes have dire consequences"],
+    conflictsWith: ["lucky"],
   },
   {
     id: "exhaustion",
@@ -333,6 +353,17 @@ export const KORD_BREACH_NEGATIVE_MODIFIERS = [
     effects: [
       "Arm and leg stamina recovers 20% slower",
       "Arm and leg stamina is reduced by 10",
+    ],
+    conflictsWith: ["marathon-runner", "youth"],
+  },
+  {
+    id: "underdog",
+    name: "Underdog",
+    category: "negative",
+    points: 4,
+    effects: [
+      "You started the season later than everyone else, but it's too early to count you out",
+      "Grants +4 additional Modifier Points",
     ],
   },
 ] as const satisfies readonly KordBreachModifier[];
@@ -347,8 +378,7 @@ export const KORD_BREACH_ALL_MODIFIERS = [
   ...KORD_BREACH_PERSONAL_MODIFIERS,
 ] as const satisfies readonly KordBreachModifier[];
 
-// Season 2 (UNTAR Control), from the official announcement infographic.
-// Values may still be rebalanced before the season starts.
+// Season 2 (UNTAR Control), live values as of patch 1.4.0.0.
 export const UNTAR_CONTROL_GLOBAL_MODIFIERS = [
   {
     id: "untar-control",
@@ -357,7 +387,7 @@ export const UNTAR_CONTROL_GLOBAL_MODIFIERS = [
     points: 0,
     effects: [
       "UN troops appear throughout Tarkov. They're hostile to all Scavs, as well as to PMCs who break the rules",
-      "UN troops control various areas across locations",
+      "UN troops control various areas across locations, store supplies in caches, and deliver supplies by airdrop",
     ],
   },
   {
@@ -376,8 +406,10 @@ export const UNTAR_CONTROL_GLOBAL_MODIFIERS = [
     category: "global",
     points: 0,
     effects: [
-      "Flea Market becomes available to all players after completing a new global task",
-      "Minimal restrictions on listing items",
+      "Flea Market is closed at the start of the season. It opens once players complete a shared global task: gathering fuel for Peacekeeper",
+      "The more fuel players gather in total, the better the trading conditions",
+      "All Flea Market transactions are in euros",
+      "Level-based item restrictions are disabled, and more item types can be listed",
     ],
   },
   {
@@ -385,7 +417,10 @@ export const UNTAR_CONTROL_GLOBAL_MODIFIERS = [
     name: "No Insurance",
     category: "global",
     points: 0,
-    effects: ["Insurance is unavailable"],
+    effects: [
+      "Gear cannot be insured through traders",
+      "The only exception is the Peacekeeper's Insurance personal modifier",
+    ],
   },
   {
     id: "supply-shortage",
@@ -394,6 +429,7 @@ export const UNTAR_CONTROL_GLOBAL_MODIFIERS = [
     points: 0,
     effects: [
       "Tarkov is experiencing shortages of food, medical supplies, large backpacks, and explosives",
+      "Valuable items in these categories are no longer available from most traders. Peacekeeper sells some of them",
     ],
   },
   {
@@ -401,7 +437,10 @@ export const UNTAR_CONTROL_GLOBAL_MODIFIERS = [
     name: "Smart PMCs",
     category: "global",
     points: 0,
-    effects: ["Skill progression speed is increased by 25%"],
+    effects: [
+      "Skill progression speed is increased by 25%",
+      "Stacks with any personal modifier that affects skill leveling speed",
+    ],
   },
 ] as const satisfies readonly KordBreachModifier[];
 
@@ -421,6 +460,7 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
     category: "positive",
     points: -1,
     effects: ["Skill progression speed is increased by 30% when playing solo"],
+    conflictsWith: ["average", "extrovert", "incompetent", "prodigy"],
   },
   {
     id: "tap-rack-roll",
@@ -431,6 +471,7 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
       "Start with the Troubleshooting skill at level 40",
       "Malfunction clearing no longer requires inspection",
     ],
+    conflictsWith: ["average", "zero-to-hero"],
   },
   {
     id: "enhanced-secure-container",
@@ -440,6 +481,7 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
     effects: [
       "Start with Secure Container Epsilon X with the ability to retain the FiR status of items inside even after death",
     ],
+    conflictsWith: ["kappa-protocol", "zero-to-hero"],
   },
   {
     id: "fast-crafting",
@@ -450,6 +492,12 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
       "Start with the Crafting skill at level 40",
       "This skill's progression speed is increased by 100%",
     ],
+    conflictsWith: [
+      "advanced-hideout",
+      "average",
+      "refs-builders",
+      "zero-to-hero",
+    ],
   },
   {
     id: "refs-builders",
@@ -457,6 +505,7 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
     category: "positive",
     points: -2,
     effects: ["Build Hideout zones with GP coins and Lega Medals"],
+    conflictsWith: ["advanced-hideout", "fast-crafting"],
   },
   {
     id: "kleptomaniac",
@@ -467,6 +516,7 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
       "Start with the Search skill at level 40",
       "This skill's progression speed is increased by 100%",
     ],
+    conflictsWith: ["average", "zero-to-hero"],
   },
   {
     id: "friends-extract",
@@ -486,7 +536,7 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
       "Movement speed is reduced by 5%",
       "Maximum carry weight is increased by 30 kg (Overweight threshold increased by 5 kg)",
     ],
-    conflictsWith: ["sprinter"],
+    conflictsWith: ["sprinter", "third-leg"],
   },
   {
     id: "cold-blooded",
@@ -505,6 +555,7 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
     effects: [
       "Start with pre-built Hideout zones: Bitcoin Farm, Gym, Scav Case, and more",
     ],
+    conflictsWith: ["fast-crafting", "refs-builders"],
   },
   {
     id: "peacekeepers-insurance",
@@ -519,6 +570,7 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
     category: "positive",
     points: -5,
     effects: ["Arm and leg stamina is consumed 25% slower"],
+    conflictsWith: ["exhaustion", "sprinter"],
   },
   {
     id: "safecracker",
@@ -565,6 +617,7 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
       "Energy is consumed 20% slower",
       "Arm and leg stamina is increased by 25 points",
     ],
+    conflictsWith: ["chronic-fatigue-syndrome", "exhaustion", "polyphagia"],
   },
   {
     id: "street-tax",
@@ -572,6 +625,7 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
     category: "positive",
     points: -2,
     effects: ["Once per week, some Scavs pay you for protection"],
+    conflictsWith: ["no-love-from-fence", "zero-to-hero"],
   },
   {
     id: "the-tarkov-shooter",
@@ -579,6 +633,7 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
     category: "positive",
     points: -2,
     effects: ["Start with the Bolt-action Rifles skill at level 51"],
+    conflictsWith: ["average", "zero-to-hero"],
   },
   {
     id: "diet",
@@ -593,6 +648,7 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
     category: "positive",
     points: -6,
     effects: ["Start with the Strength and Endurance skills at level 20"],
+    conflictsWith: ["average", "zero-to-hero"],
   },
   {
     id: "sprinter",
@@ -600,7 +656,7 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
     category: "positive",
     points: -4,
     effects: ["Running speed is increased by 15%"],
-    conflictsWith: ["heavyweight"],
+    conflictsWith: ["heavyweight", "marathon-runner", "third-leg"],
   },
   {
     id: "thrombophilia",
@@ -608,6 +664,7 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
     category: "positive",
     points: -6,
     effects: ["Bleeding chance is decreased by 100%"],
+    conflictsWith: ["coagulopathy", "dr-jekyll", "hemophilia"],
   },
   {
     id: "prodigy",
@@ -615,6 +672,7 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
     category: "positive",
     points: -3,
     effects: ["Skill progression speed is increased by 20%"],
+    conflictsWith: ["average", "extrovert", "incompetent", "introvert"],
   },
   {
     id: "hypodipsia",
@@ -622,6 +680,7 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
     category: "positive",
     points: -2,
     effects: ["Hydration is consumed 50% slower"],
+    conflictsWith: ["polydipsia"],
   },
   {
     id: "polyphagia",
@@ -629,6 +688,7 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
     category: "positive",
     points: -2,
     effects: ["Energy is consumed 45% slower"],
+    conflictsWith: ["chronic-fatigue-syndrome", "youth"],
   },
   {
     id: "sturdy-bones",
@@ -639,6 +699,7 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
       "Limb fracture chance is decreased by 50%",
       "Falling from heights deals 30% less damage",
     ],
+    conflictsWith: ["osteoporosis"],
   },
   {
     id: "average",
@@ -648,6 +709,18 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
     effects: [
       "All character skills are set to level 30 but cannot be leveled further",
     ],
+    conflictsWith: [
+      "extrovert",
+      "fast-crafting",
+      "hercules",
+      "incompetent",
+      "introvert",
+      "kleptomaniac",
+      "prodigy",
+      "tap-rack-roll",
+      "the-tarkov-shooter",
+      "zero-to-hero",
+    ],
   },
   {
     id: "kappa-protocol",
@@ -655,6 +728,7 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
     category: "positive",
     points: -8,
     effects: ["Start with Secure container Kappa"],
+    conflictsWith: ["enhanced-secure-container", "zero-to-hero"],
   },
   {
     id: "lucky",
@@ -662,6 +736,7 @@ export const UNTAR_CONTROL_POSITIVE_MODIFIERS = [
     category: "positive",
     points: -1,
     effects: ["Audentes fortuna iuvat!"],
+    conflictsWith: ["unlucky"],
   },
 ] as const satisfies readonly KordBreachModifier[];
 
@@ -672,6 +747,7 @@ export const UNTAR_CONTROL_NEGATIVE_MODIFIERS = [
     category: "negative",
     points: 1,
     effects: ["Skill progression speed is decreased by 30% when playing solo"],
+    conflictsWith: ["average", "incompetent", "introvert", "prodigy"],
   },
   {
     id: "schizo",
@@ -709,6 +785,7 @@ export const UNTAR_CONTROL_NEGATIVE_MODIFIERS = [
     category: "negative",
     points: 2,
     effects: ["Start with Fence reputation at -7.0"],
+    conflictsWith: ["no-scav-runs", "street-tax"],
   },
   {
     id: "zero-to-hero",
@@ -716,6 +793,17 @@ export const UNTAR_CONTROL_NEGATIVE_MODIFIERS = [
     category: "negative",
     points: 2,
     effects: ["Start with a completely empty character, no bonus items"],
+    conflictsWith: [
+      "average",
+      "enhanced-secure-container",
+      "fast-crafting",
+      "hercules",
+      "kappa-protocol",
+      "kleptomaniac",
+      "street-tax",
+      "tap-rack-roll",
+      "the-tarkov-shooter",
+    ],
   },
   {
     id: "shaky-aim",
@@ -732,6 +820,7 @@ export const UNTAR_CONTROL_NEGATIVE_MODIFIERS = [
     category: "negative",
     points: 3,
     effects: ["Unable to play as a Scav"],
+    conflictsWith: ["no-love-from-fence"],
   },
   {
     id: "deadline",
@@ -748,6 +837,7 @@ export const UNTAR_CONTROL_NEGATIVE_MODIFIERS = [
     category: "negative",
     points: 3,
     effects: ["Any bleeding immediately becomes a Heavy Bleeding"],
+    conflictsWith: ["hemophilia", "thrombophilia"],
   },
   {
     id: "hemophilia",
@@ -755,6 +845,7 @@ export const UNTAR_CONTROL_NEGATIVE_MODIFIERS = [
     category: "negative",
     points: 2,
     effects: ["Bleeding chance is increased by 70%"],
+    conflictsWith: ["coagulopathy", "thrombophilia"],
   },
   {
     id: "osteoporosis",
@@ -765,6 +856,7 @@ export const UNTAR_CONTROL_NEGATIVE_MODIFIERS = [
       "Limb fracture chance is increased by 50%",
       "Falling from heights deals 50% more damage",
     ],
+    conflictsWith: ["sturdy-bones"],
   },
   {
     id: "exhaustion",
@@ -772,6 +864,7 @@ export const UNTAR_CONTROL_NEGATIVE_MODIFIERS = [
     category: "negative",
     points: 4,
     effects: ["Arm and leg stamina is reduced by 20 points"],
+    conflictsWith: ["marathon-runner", "youth"],
   },
   {
     id: "well-that-hurt",
@@ -786,6 +879,7 @@ export const UNTAR_CONTROL_NEGATIVE_MODIFIERS = [
     category: "negative",
     points: 8,
     effects: ["Skill progression speed is decreased by 100%"],
+    conflictsWith: ["average", "extrovert", "introvert", "prodigy"],
   },
   {
     id: "polydipsia",
@@ -793,6 +887,7 @@ export const UNTAR_CONTROL_NEGATIVE_MODIFIERS = [
     category: "negative",
     points: 1,
     effects: ["Hydration is consumed 25% faster"],
+    conflictsWith: ["hypodipsia"],
   },
   {
     id: "chronic-fatigue-syndrome",
@@ -800,6 +895,7 @@ export const UNTAR_CONTROL_NEGATIVE_MODIFIERS = [
     category: "negative",
     points: 1,
     effects: ["Energy is consumed 20% faster"],
+    conflictsWith: ["polyphagia", "youth"],
   },
   {
     id: "personality-vacuum",
@@ -810,6 +906,7 @@ export const UNTAR_CONTROL_NEGATIVE_MODIFIERS = [
       "Charisma skill cannot be increased",
       "All trader items and services cost 50% more",
     ],
+    conflictsWith: ["third-leg"],
   },
   {
     id: "dr-jekyll",
@@ -819,6 +916,7 @@ export const UNTAR_CONTROL_NEGATIVE_MODIFIERS = [
     effects: [
       "After gaining the Fresh Wound status, it cannot be removed until the end of the raid",
     ],
+    conflictsWith: ["thrombophilia"],
   },
   {
     id: "allergic",
@@ -854,6 +952,7 @@ export const UNTAR_CONTROL_NEGATIVE_MODIFIERS = [
       "Movement speed is decreased by 2%",
       "Buying items at Therapist is 5% cheaper",
     ],
+    conflictsWith: ["heavyweight", "personality-vacuum", "sprinter"],
   },
   {
     id: "unlucky",
@@ -861,6 +960,7 @@ export const UNTAR_CONTROL_NEGATIVE_MODIFIERS = [
     category: "negative",
     points: 1,
     effects: ["Your bad luck can sometimes have dire consequences"],
+    conflictsWith: ["lucky"],
   },
 ] as const satisfies readonly KordBreachModifier[];
 
@@ -899,7 +999,7 @@ export const KORD_BREACH_SEASONS = [
     number: 2,
     slug: "UNTAR-Control",
     titleParts: ["UNTAR", "Control"],
-    preliminary: true,
+    preliminary: false,
     globalModifiers: UNTAR_CONTROL_GLOBAL_MODIFIERS,
     positiveModifiers: UNTAR_CONTROL_POSITIVE_MODIFIERS,
     negativeModifiers: UNTAR_CONTROL_NEGATIVE_MODIFIERS,
