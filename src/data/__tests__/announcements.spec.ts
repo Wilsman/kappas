@@ -30,11 +30,11 @@ const announcements: AppAnnouncement[] = [
 ];
 
 describe("announcement filtering", () => {
-  it("warns players that the August 3rd update may temporarily stale game data", () => {
+  it("warns players that the December 26th update may temporarily stale game data", () => {
     expect(APP_ANNOUNCEMENTS).toContainEqual(
       expect.objectContaining({
-        id: "major-game-update-2026-08-04",
-        title: "EFT Patch 1.1.0.0 [Kord Breach] update on August 3rd",
+        id: "major-game-update-2026-12-26",
+        title: "EFT Patch 1.4.0.0 [UNTAR Control] update on December 26th",
         tone: "warning",
         active: true,
       }),

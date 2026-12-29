@@ -14,8 +14,8 @@ export interface AppAnnouncement {
 
 export const APP_ANNOUNCEMENTS: AppAnnouncement[] = [
   {
-    id: "major-game-update-2026-08-04",
-    title: "EFT Patch 1.1.0.0 [Kord Breach] update on August 3rd",
+    id: "major-game-update-2026-12-26",
+    title: "EFT Patch 1.4.0.0 [UNTAR Control] update on December 26th",
     body: "Some quests and game data may be temporarily out of date while Tarkov.dev and the community wiki catch up.",
     tone: "warning",
     titleClassName: "text-amber-400",
