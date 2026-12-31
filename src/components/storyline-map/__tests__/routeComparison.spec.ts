@@ -29,13 +29,15 @@ describe("route comparison", () => {
 
   it("adds up crafts, builds and waits", () => {
     expect(option("survivor-keep")).toMatchObject({ hours: 33, hoursMax: 37 });
-    expect(option("survivor-give")).toMatchObject({ hours: 27, hoursMax: 31 });
+    expect(option("survivor-give")).toMatchObject({ hours: 29, hoursMax: 33 });
     // 25 + 23.5 + 24 + 72 + 5.5 of crafts and builds, 20-42 of waiting
     expect(option("savior-keep")).toMatchObject({ hours: 170, hoursMax: 192 });
     // 25 + 23.5 + 72 + 5.5, 26-42 of waiting
     expect(option("fallen-keep")).toMatchObject({ hours: 152, hoursMax: 168 });
-    // 25 + 23.5 + 24 + 6, 8-18 of waiting
-    expect(option("debtor-keep")).toMatchObject({ hours: 86.5, hoursMax: 96.5 });
+    // 25 + 23.5 + 24 + 2 + 6, 8-18 of waiting
+    expect(option("debtor-keep")).toMatchObject({ hours: 88.5, hoursMax: 98.5 });
+    // The transmitter craft only happens once
+    expect(option("debtor-give")).toMatchObject({ hours: 88.5, hoursMax: 98.5 });
   });
 
   it("drops the hideout builds and their items once they are built", () => {
@@ -71,6 +73,19 @@ describe("route comparison", () => {
   it("never calls a route the fastest while it still needs Lightkeeper", () => {
     expect(winner("fastest", FRESH)).toBe("survivor-keep");
     expect(winner("fastest", READY)).toBe("survivor-give");
+  });
+
+  it("lets Debtor skip the Lightkeeper questline when you keep the case", () => {
+    const keep = option("debtor-keep");
+    const ranked = rankRoutes(getRouteOptions(FRESH), "fastest");
+
+    expect(keep.needsLightkeeper).toBe(false);
+    expect(keep.mainTasks).toContain(
+      "Finish Getting Acquainted to reach Lightkeeper"
+    );
+    expect(option("debtor-give").needsLightkeeper).toBe(true);
+    expect(ranked[1].id).toBe("debtor-keep");
+    expect(option("debtor-keep", READY).hours).toBe(62.5);
   });
 
   it("picks the cheapest, least work and best paid routes", () => {

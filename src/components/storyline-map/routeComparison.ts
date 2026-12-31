@@ -136,7 +136,7 @@ export interface RouteOption {
   costs: RouteCostLine[];
   unpricedItems: string[];
   mainTasks: string[];
-  /** The route needs Lightkeeper and the player hasn't unlocked him. */
+  /** The route needs the whole Lightkeeper questline, not yet finished. */
   needsLightkeeper: boolean;
   cashReward: number;
 }
@@ -235,7 +235,7 @@ export function getRouteOptions(
             )
           ),
         ],
-        needsLightkeeper: remaining.some((s) => s.data.isLightkeeperUnlock),
+        needsLightkeeper: remaining.some((step) => step.id === "lk-access"),
         cashReward: getCashReward(ending.id, market),
       };
     })

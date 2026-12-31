@@ -36,7 +36,7 @@ export const ROUTE_GOALS: {
     id: "fastest",
     label: "Fastest",
     icon: Timer,
-    hint: "Ranked by crafts, builds and waits. Routes that still need Lightkeeper come last, because unlocking him is a long questline with no timer to count.",
+    hint: "Ranked by crafts, builds and waits. Routes that still need the whole Lightkeeper questline come last, because most of it has no timer to count.",
     value: formatTime,
   },
   {

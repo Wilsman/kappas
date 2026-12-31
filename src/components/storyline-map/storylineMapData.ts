@@ -329,12 +329,15 @@ export const initialNodes: StorylineNode[] = layoutStorylineNodes([
   },
   {
     id: "lk-access",
-    type: "story",
+    type: "craft",
     data: {
       label: "Gain Lightkeeper Access",
       mainTask: "Unlock Lightkeeper",
       isLightkeeperUnlock: true,
-      description: "(To the Light questline)",
+      description:
+        "Whole To the Light questline, ending with a transmitter craft",
+      isCraft: true,
+      craftHours: 2,
     },
   },
   {
@@ -1071,13 +1074,19 @@ export const initialNodes: StorylineNode[] = layoutStorylineNodes([
     },
   },
   {
+    // Refusing Kerman unlocks the last quest of the To the Light questline.
+    // Players who gave the case away have already finished it by now.
     id: "lk-access-debtor",
-    type: "story",
+    type: "craft",
     data: {
       label: "Gain Lightkeeper Access",
-      mainTask: "Unlock Lightkeeper",
+      mainTask: "Finish Getting Acquainted to reach Lightkeeper",
       isLightkeeperUnlock: true,
-      description: "(Network Provider 1 is available)",
+      description:
+        "Refusing Kerman unlocks To the Light - Getting Acquainted. It ends with a transmitter craft",
+      isCraft: true,
+      craftHours: 2,
+      caseChoice: "keep",
     },
   },
   {
@@ -1322,6 +1331,11 @@ export const initialEdges: Edge[] = [
     "fail-debtor",
     "debtor-ending",
   ]),
+  // Lightkeeper is already unlocked if you had to win the case back
+  ...chain(EDGE_COLOR.debtor, ["u-turn", "talk-lk"]).map((edge) => ({
+    ...edge,
+    data: { caseChoice: "give" },
+  })),
 
   // Fallen
   ...chain(EDGE_COLOR.fallen, [
@@ -1379,6 +1393,7 @@ function findPath(targetId: string, caseChoice: CaseChoice): StorylineNode[] {
 
     for (const edge of initialEdges) {
       if (edge.source !== current) continue;
+      if (edge.data?.caseChoice && edge.data.caseChoice !== caseChoice) continue;
       if (visited.has(edge.target) || !allowed.has(edge.target)) continue;
       visited.add(edge.target);
       queue.push([...path, edge.target]);

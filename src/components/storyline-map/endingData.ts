@@ -387,10 +387,9 @@ export const endingInfos: EndingInfo[] = [
     iconUrl:
       "https://assets.tarkov.dev/achievement-68e8f0575eb7e5ce5000ba0a-icon.webp",
     routeNote:
-      "Hand the case to Prapor, unlock Lightkeeper, work with Kerman, then pay 40 BTC, hand over 8x major evidence on Terragroup to Kerman, also requires 4.0 Fence rep",
+      "Keep the case so you don't need Lightkeeper, work with Kerman, pay 40 BTC, then hand over 8x major evidence on Terragroup to Kerman, also requires 4.0 Fence rep",
     mainRoute: [
-      "Hand over case to Prapor",
-      "Shortcut to Lightkeeper unlock tasks",
+      "Keep the case",
       "Work with Kerman",
       "Pay 40 BTC",
       "Hand over 8x major evidence on Terragroup to Kerman",
@@ -494,20 +493,21 @@ export const endingInfos: EndingInfo[] = [
     endingType: "debtor",
     label: "Debtor",
     description:
-      "Escape Tarkov by handing over case to Prapor, unlocking Lightkeeper and then helping Kerman - requires visting all marked rooms and 30 PMC kills on woods",
+      "Escape Tarkov by helping Kerman at first, then switching to Lightkeeper - requires visiting all marked rooms and 30 PMC kills on woods",
     tagline: "The path of debt",
     color: "#a78bfa",
     icon: "🔮",
     iconUrl:
       "https://assets.tarkov.dev/achievement-68e8f04eb841bc8ac305350a-icon.webp",
     routeNote:
-      "Hand over case to Prapor, unlock Lightkeeper, work with Kerman, pay 40 BTC, then hand over 2x major evidence on Terragroup to Kerman and stop working with him",
+      "Keep the case, work with Kerman, pay 40 BTC, hand over 2x major evidence, then refuse to give more. That unlocks Getting Acquainted, the last quest before Lightkeeper",
     mainRoute: [
-      "Hand over case to Prapor",
-      "Shortcut to Lightkeeper unlock tasks",
+      "Keep the case",
       "Work with Kerman",
       "Pay 40 BTC",
-      "Hand over 2x evidence on Terragroup to Kerman",
+      "Hand over 2x evidence on Terragroup to Kerman, then refuse to give more",
+      "Finish Getting Acquainted to reach Lightkeeper",
+      "Do Lightkeeper's tasks",
     ],
     requirementHighlights: [
       "Requires Intelligence Center level 3",
@@ -590,7 +590,10 @@ export function getEndingPathData(endingId: string): {
 
   // Filter edges to only those in the path
   const pathEdges = initialEdges.filter(
-    (e) => pathNodeIds.has(e.source) && pathNodeIds.has(e.target),
+    (e) =>
+      pathNodeIds.has(e.source) &&
+      pathNodeIds.has(e.target) &&
+      !e.data?.caseChoice,
   );
 
   return {

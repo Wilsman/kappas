@@ -280,6 +280,8 @@ export function StorylineMapView({
         return {
           ...edge,
           type: "smoothstep",
+          // A one-choice shortcut runs behind the card it skips
+          hidden: Boolean(edge.data?.caseChoice) && !isOnRoute,
           animated: isOnRoute && edge.target === nextStepId,
           zIndex: isOnRoute ? 1 : 0,
           // Arrowheads scale with the line, so thick lines get a smaller one
