@@ -911,6 +911,7 @@ function App() {
         currentView === "kord-breach" ||
         currentView === "lightkeeper" ||
         currentView === "kappa" ||
+        currentView === "icebreaker" ||
         currentView === "storyline" ||
         currentView === "storyline-map"
           ? currentView
@@ -3908,10 +3909,10 @@ function App() {
       ) : isIcebreakerView ? (
         <SEO
           title="Icebreaker Unlock - Escape from Tarkov"
-          description="Follow the Boreas Shoreline transit and BTR Driver questline required to unlock Icebreaker access."
+          description="Follow the Boreas chapter, the marine repair kit transit from Shoreline or Lighthouse, and the BTR Driver quests that unlock Icebreaker."
           canonical={`${window.location.origin}/Icebreaker`}
           imageAlt="Icebreaker unlock route"
-          keywords="Escape from Tarkov, Icebreaker, Boreas, Stick to It, BTR Driver, Shoreline transit"
+          keywords="Escape from Tarkov, Icebreaker, Boreas, Pay the Fare, Sudak-Tudak marine repair kit, Stick to It, BTR Driver, Shoreline transit, Lighthouse transit"
         />
       ) : (
         <SEO />

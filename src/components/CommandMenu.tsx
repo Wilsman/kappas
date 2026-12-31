@@ -1824,7 +1824,7 @@ export function CommandMenu(props: CommandMenuProps) {
                   Kappa {viewMode === "kappa" ? "(current)" : ""}
                 </CommandItem>
                 <CommandItem
-                  value="icebreaker unlock boreas shoreline btr driver stick to it"
+                  value="icebreaker unlock boreas shoreline lighthouse marine repair kit pay the fare btr driver stick to it"
                   onSelect={handle.navigateIcebreaker}
                 >
                   Icebreaker Unlock{" "}

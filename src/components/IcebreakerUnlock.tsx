@@ -196,19 +196,56 @@ const ICEBREAKER_SECTIONS: IcebreakerSection[] = [
   {
     id: "shoreline-transit",
     eyebrow: "First access",
-    title: "Use the Shoreline transit",
-    description: "The smuggler hovercraft provides the first playable access.",
+    title: "Take the hovercraft from Shoreline or Lighthouse",
+    description:
+      "Every trip uses up one Sudak-Tudak marine repair kit per player. There is no rouble fee.",
     steps: [
       {
+        id: "pay-the-fare",
+        title: "Complete Pay the Fare! for Ragman",
+        description:
+          "Opens after you tell Mechanic you found transport. Rewards 5 repair kits (10 in PvE) and unlocks a repeatable operational task that gives more.",
+        items: [
+          {
+            id: "619cbfccbedcde2f5b3f7bdd",
+            name: "Pipe grip wrench",
+            count: 1,
+            note: "Found in raid",
+          },
+          {
+            id: "60391afc25aff57af81f7085",
+            name: "Ratchet wrench",
+            count: 1,
+            note: "Found in raid",
+          },
+          {
+            id: "59e35de086f7741778269d84",
+            name: "Electric drill",
+            count: 1,
+            note: "Found in raid",
+          },
+        ],
+      },
+      {
         id: "board-shoreline-hovercraft",
-        title: "Board the smuggler hovercraft on Shoreline",
+        title: "Board the smuggler hovercraft on Shoreline or Lighthouse",
+        description:
+          "Carry the repair kit in a special slot. Bring a green flare and 2,400€ to leave by helicopter.",
+        items: [
+          {
+            id: "6a8c4c7999baf8bd5802f7fe",
+            name: "Sudak-Tudak marine repair kit",
+            count: 1,
+            note: "Used up on each trip",
+          },
+        ],
       },
       {
         id: "arrive-icebreaker-first",
         title: "Arrive at Icebreaker",
       },
     ],
-    result: "Icebreaker playable · Shoreline transit required",
+    result: "Icebreaker playable · Shoreline or Lighthouse transit required",
   },
   {
     id: "sz1-door",
@@ -220,14 +257,27 @@ const ICEBREAKER_SECTIONS: IcebreakerSection[] = [
       {
         id: "check-surviving-crew",
         title: "Check if any crew members survived",
+        description:
+          "Talk to the scientist through the intercom on level 1, on the east side of the ship.",
       },
       {
         id: "access-engine-room",
         title: "Access the engine room",
+        description:
+          "The keycard is in the medical room on level 1, next to an engineer's body.",
+        items: [
+          {
+            id: "69bb3e54d6c67f6265004ab9",
+            name: "Boreas engine room keycard",
+            count: 1,
+          },
+        ],
       },
       {
         id: "find-superstructure-route",
         title: "Find a way into the superstructure",
+        description:
+          "Try the chained door on level 3. With the intercom step done, this unlocks Stick to It, so you can start the BTR Driver quests now.",
       },
       {
         id: "ask-mechanic-explosives",
@@ -236,10 +286,11 @@ const ICEBREAKER_SECTIONS: IcebreakerSection[] = [
       {
         id: "ask-prapor-explosives",
         title: "Ask Prapor about explosives",
+        description: "Unlocks the SZ-1 charge at Prapor loyalty level 1.",
       },
       {
         id: "reach-damaged-door",
-        title: "Reach the damaged door on the engine room roof",
+        title: "Return to the damaged door on the engine room roof",
       },
       {
         id: "break-door-chain",
@@ -257,7 +308,7 @@ const ICEBREAKER_SECTIONS: IcebreakerSection[] = [
         title: "Enter the superstructure from the engine room roof",
       },
     ],
-    result: "BTR Driver progression unlocked",
+    result: "Superstructure open",
   },
   {
     id: "direct-map-access",
@@ -266,7 +317,8 @@ const ICEBREAKER_SECTIONS: IcebreakerSection[] = [
     description:
       "Complete these four BTR Driver quests in order. Hangover is the final quest and unlocks Icebreaker in the location selection.",
     steps: [],
-    result: "Unlocks Icebreaker in the location selection · 700,000₽ entry fee remains",
+    result:
+      "Unlocks Icebreaker in the location selection · Each trip still uses a marine repair kit",
   },
 ];
 
@@ -432,20 +484,21 @@ export function IcebreakerUnlock({
             </p>
           </div>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Track Boreas, the Shoreline transit, and the BTR Driver progression.
+            Track Boreas, the hovercraft transit, and the BTR Driver progression.
           </p>
           <div className="mt-4 flex w-fit flex-wrap items-center gap-x-3 gap-y-1 border border-amber-500/25 bg-amber-500/[0.06] px-3 py-2 text-xs text-amber-400">
-            <span>Entry: <strong>700,000₽</strong></span>
-            <span>Helicopter extraction: <strong>2,500€</strong> <span className="text-amber-400/70">(547,500₽)</span></span>
-            <span className="font-bold">Total: 1,247,500₽</span>
+            <span>Entry: <strong>1 marine repair kit</strong></span>
+            <span>Helicopter extraction: <strong>2,400€ + green flare</strong></span>
+            <span className="text-amber-400/70">Per player, every trip</span>
           </div>
           <div className="mt-4 border-l-2 border-amber-500 bg-amber-500/[0.05] px-3 py-3 text-xs leading-5 text-muted-foreground">
             <p className="font-bold uppercase tracking-[0.14em] text-amber-400">
               Map-selection access
             </p>
             <p className="mt-1">
-              Reach Icebreaker through the Shoreline transit first. To unlock
-              it in the location selection, complete the BTR Driver chain:
+              Reach Icebreaker through the Shoreline or Lighthouse transit
+              first. To unlock it in the location selection, complete the BTR
+              Driver chain:
               Stick to It → Saving Private Roman → A Bitter Victory → Hangover.
             </p>
           </div>
