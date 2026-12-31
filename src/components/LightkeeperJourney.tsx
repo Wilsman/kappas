@@ -593,10 +593,12 @@ export function LightkeeperJourney({
                   taskStep.id,
                 );
                 // The Debtor route reaches Getting Acquainted without the
-                // earlier quests, so it can always be marked.
+                // earlier quests, so it can always be marked. Ticking it does
+                // not fill in the others, so those stay markable afterwards.
                 const interactive =
                   current ||
                   complete ||
+                  progress.lightkeeperUnlocked ||
                   taskStep.id === GETTING_ACQUAINTED_ID;
                 const status = complete
                   ? "Complete"

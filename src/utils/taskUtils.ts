@@ -1,14 +1,25 @@
 import { Task } from '../types';
+import { GETTING_ACQUAINTED_ID } from './lightkeeperProgress';
 
+// Quests that can be reached without their listed prerequisites, so completing
+// them says nothing about the earlier quests. The Debtor route opens Getting
+// Acquainted directly and skips the rest of To the Light.
+const TASKS_WITH_SKIPPABLE_PREREQUISITES = new Set<string>([
+  GETTING_ACQUAINTED_ID,
+]);
+
+/** Prerequisites that must already be done if `taskId` is done. */
 export function getAllDependencies(taskId: string, dependencyMap: Record<string, string[]>): Set<string> {
+  const getRequired = (id: string) =>
+    TASKS_WITH_SKIPPABLE_PREREQUISITES.has(id) ? [] : dependencyMap[id] || [];
   const result = new Set<string>();
-  const stack = [...(dependencyMap[taskId] || [])];
+  const stack = [...getRequired(taskId)];
   
   while (stack.length) {
     const dep = stack.pop()!;
     if (!result.has(dep)) {
       result.add(dep);
-      stack.push(...(dependencyMap[dep] || []));
+      stack.push(...getRequired(dep));
     }
   }
   

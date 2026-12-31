@@ -47,6 +47,29 @@ describe("task completion state", () => {
     expect(result.autoCompletedTaskIds).toEqual(["second", "first"]);
   });
 
+  it("leaves the skipped To the Light quests alone for Getting Acquainted", () => {
+    const gettingAcquainted = "625d700cc48e6c62a440fab5";
+    const tasks = [
+      task("false-call"),
+      task("other-side", ["false-call"]),
+      task(gettingAcquainted, ["other-side"]),
+      task("lightkeeper-follow-up", [gettingAcquainted]),
+    ];
+    const complete = (taskId: string) =>
+      completeTaskWithDependencies({
+        taskId,
+        tasks,
+        knownTasksById: buildKnownTasksById(tasks),
+        completedTasks: new Set<string>(),
+        completedTaskObjectives: new Set<string>(),
+        logicalTaskIdsByTaskId: new Map(),
+      }).autoCompletedTaskIds;
+
+    expect(complete(gettingAcquainted)).toEqual([]);
+    expect(complete("lightkeeper-follow-up")).toEqual([gettingAcquainted]);
+    expect(complete("other-side")).toEqual(["false-call"]);
+  });
+
   it("does not report prerequisites that were already complete", () => {
     const tasks = [task("first"), task("second", ["first"])];
 
