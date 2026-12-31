@@ -64,8 +64,8 @@ export function OnboardingModal({ isOpen, onClose }: OnboardingModalProps) {
             </div>
             <p className="text-sm text-muted-foreground">
               Lightkeeper now has its own access journey in the sidebar,
-              including all three Network Provider routes and the full
-              Mechanic taskline.
+              including its requirements and the full To the Light
+              questline.
             </p>
           </div>
           {/* Search Feature */}

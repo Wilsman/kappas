@@ -6,6 +6,7 @@ import {
   LIGHTKEEPER_STAGE_TWO_TASKS,
   LIGHTKEEPER_TICKET_STEPS,
   normalizeLightkeeperPath,
+  TOUR_TERMINAL_OBJECTIVE_ID,
 } from "@/utils/lightkeeperProgress";
 
 const emptyProgress = () => ({
@@ -15,31 +16,25 @@ const emptyProgress = () => ({
 });
 
 describe("calculateLightkeeperProgress", () => {
-  it("requires Scav karma and one complete route", () => {
-    const completedStorylineObjectives = new Set(
-      LIGHTKEEPER_BATYA_STEPS.flatMap((step) =>
-        step.choices?.length
-          ? [step.choices[0].id]
-          : [step.objectiveId ?? step.id],
-      ),
-    );
+  it("requires level 27 and the Terminal objective, not the old routes", () => {
+    const terminal = new Set([TOUR_TERMINAL_OBJECTIVE_ID]);
+    const at = (playerLevel: number, objectives: Set<string>) =>
+      calculateLightkeeperProgress({
+        ...emptyProgress(),
+        playerLevel,
+        completedStorylineObjectives: objectives,
+      }).stageOneReady;
 
+    expect(at(26, terminal)).toBe(false);
+    expect(at(27, new Set())).toBe(false);
+    expect(at(27, terminal)).toBe(true);
     expect(
       calculateLightkeeperProgress({
-        scavKarma: 1.99,
         ...emptyProgress(),
-        completedStorylineObjectives,
+        scavKarma: 6,
+        completedStorylineMapNodes: new Set(["lk-access"]),
       }).stageOneReady,
     ).toBe(false);
-
-    const progress = calculateLightkeeperProgress({
-      scavKarma: 2,
-      ...emptyProgress(),
-      completedStorylineObjectives,
-    });
-
-    expect(progress.routes.batya.completed).toBe(22);
-    expect(progress.stageOneReady).toBe(true);
   });
 
   it("starts Batya from the upstream locate-traces objective", () => {
@@ -80,10 +75,9 @@ describe("calculateLightkeeperProgress", () => {
     expect(progress.routes.ticket.completed).toBe(28);
     expect(progress.routes.ticket.total).toBe(28);
     expect(progress.routes.ticket.isComplete).toBe(true);
-    expect(progress.stageOneReady).toBe(true);
   });
 
-  it("requires handing over the armored case for the Ticket shortcut", () => {
+  it("requires handing over the armored case for the hidden Ticket route", () => {
     const completedStorylineObjectives = new Set(
       LIGHTKEEPER_TICKET_STEPS.flatMap((step) => {
         if (step.isOptional || step.completionChoiceIds?.length) return [];
@@ -175,38 +169,57 @@ describe("calculateLightkeeperProgress", () => {
     expect(progress.routes.quests.isComplete).toBe(true);
   });
 
-  it("infers Stage 1 was reached from imported Stage 2 progress", () => {
-    const progress = calculateLightkeeperProgress({
-      scavKarma: null,
+  const withTasks = (names: string[]) =>
+    calculateLightkeeperProgress({
       ...emptyProgress(),
-      completedTasks: new Set([LIGHTKEEPER_STAGE_TWO_TASKS[3].id]),
+      completedTasks: new Set(
+        LIGHTKEEPER_STAGE_TWO_TASKS.filter((task) =>
+          names.includes(task.name),
+        ).map((task) => task.id),
+      ),
     });
+  const currentNames = (progress: ReturnType<typeof withTasks>) =>
+    LIGHTKEEPER_STAGE_TWO_TASKS.filter((task) =>
+      progress.currentStageTwoTaskIds.includes(task.id),
+    ).map((task) => task.name);
+  const allNames = LIGHTKEEPER_STAGE_TWO_TASKS.map((task) => task.name);
 
-    expect(progress.stageOneReached).toBe(true);
+  it("starts To the Light at Trust but Verify", () => {
+    const progress = withTasks([]);
+    expect(progress.stageTwoTotal).toBe(11);
+    expect(currentNames(progress)).toEqual(["Trust but Verify"]);
+  });
+
+  it("treats the requirements as met once a quest is recorded", () => {
+    const progress = withTasks(["Trust but Verify"]);
     expect(progress.stageOneReady).toBe(true);
-    expect(progress.nextStageTwoTask?.name).toBe("Network Provider - Part 1");
+    expect(currentNames(progress)).toEqual(["False Call"]);
+  });
+
+  it("opens Dangerous Ambitions and Bite the Dust together", () => {
+    const done = allNames.slice(0, allNames.indexOf("Dangerous Ambitions"));
+    expect(currentNames(withTasks(done))).toEqual([
+      "Dangerous Ambitions",
+      "Bite the Dust",
+    ]);
+    expect(
+      currentNames(
+        withTasks([...done, "Dangerous Ambitions", "Bite the Dust"]),
+      ),
+    ).toEqual(["A Time to Throw Stones"]);
   });
 
   it("only unlocks Lightkeeper at Getting Acquainted", () => {
-    const beforeFinal = calculateLightkeeperProgress({
-      scavKarma: null,
-      ...emptyProgress(),
-      completedTasks: new Set([
-        ...LIGHTKEEPER_STAGE_TWO_TASKS.slice(0, -1).map((task) => task.id),
-      ]),
-    });
+    const beforeFinal = withTasks(allNames.slice(0, -1));
     expect(beforeFinal.lightkeeperUnlocked).toBe(false);
-    expect(beforeFinal.nextStageTwoTask?.name).toBe("Getting Acquainted");
+    expect(currentNames(beforeFinal)).toEqual(["Getting Acquainted"]);
+    expect(withTasks(allNames).lightkeeperUnlocked).toBe(true);
+  });
 
-    const complete = calculateLightkeeperProgress({
-      scavKarma: null,
-      ...emptyProgress(),
-      completedTasks: new Set(
-        LIGHTKEEPER_STAGE_TWO_TASKS.map((task) => task.id),
-      ),
-    });
-    expect(complete.lightkeeperUnlocked).toBe(true);
-    expect(complete.stageTwoCompleted).toBe(8);
+  it("unlocks through the Debtor shortcut without the earlier quests", () => {
+    const progress = withTasks(["Getting Acquainted"]);
+    expect(progress.lightkeeperUnlocked).toBe(true);
+    expect(currentNames(progress)).toEqual([]);
   });
 });
 

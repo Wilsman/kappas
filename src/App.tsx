@@ -3891,10 +3891,10 @@ function App() {
       ) : isLightkeeperView ? (
         <SEO
           title="Lightkeeper Access Tracker - Escape from Tarkov"
-          description="Track Scav karma, all three Network Provider access routes, and Mechanic's complete Lightkeeper taskline."
+          description="Track the requirements and every To the Light quest needed to unlock Lightkeeper, including the Debtor shortcut."
           canonical={`${window.location.origin}/Lightkeeper`}
           imageAlt="Lightkeeper access journey tracker"
-          keywords="Escape from Tarkov, Lightkeeper, Network Provider Part 1, Batya, The Ticket, Mechanic tasks"
+          keywords="Escape from Tarkov, Lightkeeper, To the Light, Trust but Verify, Getting Acquainted, Mechanic tasks"
         />
       ) : isKappaView ? (
         <SEO
@@ -4277,6 +4277,7 @@ function App() {
                         <LightkeeperJourney
                           tasks={tasksWithEvents}
                           achievements={achievements}
+                          playerLevel={playerLevel}
                           scavKarma={scavKarma}
                           completedTasks={completedTasks}
                           completedTaskObjectives={

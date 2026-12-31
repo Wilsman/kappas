@@ -37,27 +37,142 @@ export interface LightkeeperRouteProgress {
   steps: Array<LightkeeperStep & { isComplete: boolean }>;
 }
 
-export const LIGHTKEEPER_STAGE_TWO_TASKS = [
-  {
-    id: "625d6ff5ddc94657c21a1625",
-    name: "Network Provider - Part 1",
-  },
-  {
-    id: "625d6ffaf7308432be1d44c5",
-    name: "Network Provider - Part 2",
-  },
-  { id: "625d6ffcaa168e51321d69d7", name: "Assessment - Part 1" },
-  { id: "625d6fff4149f1149b5b12c9", name: "Assessment - Part 2" },
-  { id: "625d7001c4874104f230c0c5", name: "Assessment - Part 3" },
-  { id: "625d70031ed3bb5bcc5bd9e5", name: "Key to the Tower" },
-  { id: "625d7005a4eb80027c4f2e09", name: "Knock-Knock" },
-  { id: "625d700cc48e6c62a440fab5", name: "Getting Acquainted" },
-] as const;
+export interface LightkeeperQuest {
+  id: string;
+  name: string;
+  trader: "Mechanic" | "Peacekeeper";
+  /** Quests that must be complete before this one can be finished. */
+  requires: string[];
+  /** Shown when the loaded task data does not include the quest yet. */
+  summary: string;
+  wikiUrl: string;
+}
 
-export const NETWORK_PROVIDER_PART_ONE_ID =
-  LIGHTKEEPER_STAGE_TWO_TASKS[0].id;
-export const GETTING_ACQUAINTED_ID =
-  LIGHTKEEPER_STAGE_TWO_TASKS[LIGHTKEEPER_STAGE_TWO_TASKS.length - 1].id;
+export const LIGHTKEEPER_STAGE_TWO_TASKS: LightkeeperQuest[] = [
+  {
+    id: "6a880acc9216d0f5aa078305",
+    name: "Trust but Verify",
+    trader: "Mechanic",
+    requires: [],
+    summary:
+      "Stash the hard drive with false data in the server room near the weapon testing area in The Lab, then leave through the Ventilation Shaft in the same raid.",
+    wikiUrl:
+      "https://escapefromtarkov.fandom.com/wiki/To_the_Light_-_Trust_but_Verify",
+  },
+  {
+    id: "6a880f5d9438980c42076efe",
+    name: "False Call",
+    trader: "Mechanic",
+    requires: ["6a880acc9216d0f5aa078305"],
+    summary:
+      "In one Customs raid between 21:00 and 06:00, eliminate 5 Scavs and 1 PMC, hide a Wi-Fi camera and fire a yellow flare at the Shoreline transit.",
+    wikiUrl:
+      "https://escapefromtarkov.fandom.com/wiki/To_the_Light_-_False_Call",
+  },
+  {
+    id: "6a88270efbd24b6243010e6d",
+    name: "Someone Called?",
+    trader: "Mechanic",
+    requires: ["6a880f5d9438980c42076efe"],
+    summary:
+      "Return to your Hideout.",
+    wikiUrl:
+      "https://escapefromtarkov.fandom.com/wiki/To_the_Light_-_Someone_Called%3F",
+  },
+  {
+    id: "6a8814d20d25ca7b2908e13e",
+    name: "Clip Their Wings",
+    trader: "Mechanic",
+    requires: ["6a88270efbd24b6243010e6d"],
+    summary:
+      "Place signal jammers on Woods: two on the map, one at the Customs transit and one at the Shoreline transit.",
+    wikiUrl:
+      "https://escapefromtarkov.fandom.com/wiki/To_the_Light_-_Clip_Their_Wings",
+  },
+  {
+    id: "6a884d69d35a46046d0e808a",
+    name: "Fallen Bird",
+    trader: "Mechanic",
+    requires: ["6a8814d20d25ca7b2908e13e"],
+    summary:
+      "Return to your Hideout.",
+    wikiUrl:
+      "https://escapefromtarkov.fandom.com/wiki/To_the_Light_-_Fallen_Bird",
+  },
+  {
+    id: "6a8819620d25ca7b2908e14d",
+    name: "Dangerous Ambitions",
+    trader: "Mechanic",
+    requires: ["6a884d69d35a46046d0e808a"],
+    summary:
+      "Hand over Lightkeeper's Amulet to Peacekeeper through Bite the Dust.",
+    wikiUrl:
+      "https://escapefromtarkov.fandom.com/wiki/To_the_Light_-_Dangerous_Ambitions",
+  },
+  {
+    id: "6a881bcf20dba6e9d70597a3",
+    name: "Bite the Dust",
+    trader: "Peacekeeper",
+    requires: ["6a884d69d35a46046d0e808a"],
+    summary:
+      "Peacekeeper's quest, open while Dangerous Ambitions is active. Handing over the amulet completes both.",
+    wikiUrl:
+      "https://escapefromtarkov.fandom.com/wiki/To_the_Light_-_Bite_the_Dust",
+  },
+  {
+    id: "6a8820cb1f2b560baf0408a1",
+    name: "A Time to Throw Stones",
+    trader: "Mechanic",
+    requires: ["6a8819620d25ca7b2908e14d"],
+    summary:
+      "Eliminate 2 PMCs in one raid on The Lab.",
+    wikiUrl:
+      "https://escapefromtarkov.fandom.com/wiki/To_the_Light_-_A_Time_to_Throw_Stones",
+  },
+  {
+    id: "6a8852bc184783d23e047902",
+    name: "A Time to Gather Stones",
+    trader: "Mechanic",
+    requires: ["6a8820cb1f2b560baf0408a1"],
+    summary:
+      "Hand over 2 found in raid PMC dogtags of level 30 or higher.",
+    wikiUrl:
+      "https://escapefromtarkov.fandom.com/wiki/To_the_Light_-_A_Time_to_Gather_Stones",
+  },
+  {
+    id: "6a88255e8636c03a2d09ba37",
+    name: "The Other Side",
+    trader: "Mechanic",
+    requires: ["6a8852bc184783d23e047902"],
+    summary:
+      "Stash Blue Folders in a marked room on Reserve, Streets of Tarkov and Customs.",
+    wikiUrl:
+      "https://escapefromtarkov.fandom.com/wiki/To_the_Light_-_The_Other_Side",
+  },
+  {
+    id: "625d700cc48e6c62a440fab5",
+    name: "Getting Acquainted",
+    trader: "Mechanic",
+    requires: ["6a88255e8636c03a2d09ba37"],
+    summary:
+      "Find the V3 flash drive on Lighthouse, reflash the transmitter at Intelligence Center level 2 (2 hour craft), hand it over, then visit the Lighthouse building.",
+    wikiUrl:
+      "https://escapefromtarkov.fandom.com/wiki/To_the_Light_-_Getting_Acquainted",
+  },
+];
+
+export const GETTING_ACQUAINTED_ID = "625d700cc48e6c62a440fab5";
+export const LIGHTKEEPER_REQUIRED_LEVEL = 27;
+export const LIGHTKEEPER_LOYALTY_TRADERS = [
+  "Therapist",
+  "Skier",
+  "Peacekeeper",
+  "Mechanic",
+  "Ragman",
+  "Jaeger",
+] as const;
+/** Tour objective "Use the intercom to contact the port garrison". */
+export const TOUR_TERMINAL_OBJECTIVE_ID = "68de73eb5084448b61a168df";
 
 const batyaQuest = STORYLINE_QUESTS.find((quest) => quest.id === "batya");
 const tourQuest = STORYLINE_QUESTS.find((quest) => quest.id === "tour");
@@ -298,7 +413,7 @@ export const LIGHTKEEPER_TICKET_STEPS: LightkeeperStep[] = [
     {
       chapter: "Falling Skies",
       chapterDescription:
-        "Follow Prapor's investigation, then hand over the armored case to unlock the Network Provider shortcut.",
+        "Follow Prapor's investigation, then decide what to do with the armored case.",
     },
   ),
   createStorylineStep(
@@ -398,13 +513,13 @@ export const LIGHTKEEPER_TICKET_STEPS: LightkeeperStep[] = [
       {
         id: getApiStorylineObjectiveId("falling-skies-main-20"),
         label: "Keep the armored case for yourself",
-        note: "Continues the alternate storyline route and does not unlock the Network Provider shortcut.",
+        note: "Continues the alternate storyline route.",
         wikiUrl: `${FALLING_SKIES_WIKI_URL}#Decision:_Keep_the_armored_case`,
       },
       {
         id: getApiStorylineObjectiveId("falling-skies-main-19"),
         label: "Hand over the armored case to Prapor",
-        note: "Unlocks the shortcut to Network Provider - Part 1.",
+        note: "Does not unlock Lightkeeper by itself.",
         wikiUrl: `${FALLING_SKIES_WIKI_URL}#Decision:_Hand_over_the_armored_case_directly_to_Prapor`,
       },
     ],
@@ -510,6 +625,7 @@ function buildRoute(
 }
 
 export interface CalculateLightkeeperProgressInput {
+  playerLevel?: number;
   scavKarma?: number | null;
   completedTasks: Set<string>;
   completedStorylineObjectives: Set<string>;
@@ -517,6 +633,8 @@ export interface CalculateLightkeeperProgressInput {
 }
 
 export interface LightkeeperProgress {
+  levelComplete: boolean;
+  terminalComplete: boolean;
   karmaComplete: boolean;
   routes: Record<LightkeeperPath, LightkeeperRouteProgress>;
   routeComplete: boolean;
@@ -524,11 +642,13 @@ export interface LightkeeperProgress {
   stageOneReached: boolean;
   stageTwoCompleted: number;
   stageTwoTotal: number;
-  nextStageTwoTask?: (typeof LIGHTKEEPER_STAGE_TWO_TASKS)[number];
+  /** Quests that can be worked on now; two at once for Bite the Dust. */
+  currentStageTwoTaskIds: string[];
   lightkeeperUnlocked: boolean;
 }
 
 export function calculateLightkeeperProgress({
+  playerLevel = 1,
   scavKarma,
   completedTasks,
   completedStorylineObjectives,
@@ -581,9 +701,16 @@ export function calculateLightkeeperProgress({
   const stageOneReached = completedStageTwoTasks.length > 0;
   const karmaComplete = typeof scavKarma === "number" && scavKarma >= 2;
   const routeComplete = Object.values(routes).some((route) => route.isComplete);
-  const stageOneReady = (karmaComplete && routeComplete) || stageOneReached;
+  const levelComplete = playerLevel >= LIGHTKEEPER_REQUIRED_LEVEL;
+  const terminalComplete = completedStorylineObjectives.has(
+    TOUR_TERMINAL_OBJECTIVE_ID,
+  );
+  const stageOneReady = (levelComplete && terminalComplete) || stageOneReached;
+  const lightkeeperUnlocked = completedTasks.has(GETTING_ACQUAINTED_ID);
 
   return {
+    levelComplete,
+    terminalComplete,
     karmaComplete,
     routes,
     routeComplete,
@@ -591,10 +718,14 @@ export function calculateLightkeeperProgress({
     stageOneReached,
     stageTwoCompleted: completedStageTwoTasks.length,
     stageTwoTotal: LIGHTKEEPER_STAGE_TWO_TASKS.length,
-    nextStageTwoTask: LIGHTKEEPER_STAGE_TWO_TASKS.find(
-      (task) => !completedTasks.has(task.id),
-    ),
-    lightkeeperUnlocked: completedTasks.has(GETTING_ACQUAINTED_ID),
+    currentStageTwoTaskIds: lightkeeperUnlocked
+      ? []
+      : LIGHTKEEPER_STAGE_TWO_TASKS.filter(
+          (task) =>
+            !completedTasks.has(task.id) &&
+            task.requires.every((id) => completedTasks.has(id)),
+        ).map((task) => task.id),
+    lightkeeperUnlocked,
   };
 }
 

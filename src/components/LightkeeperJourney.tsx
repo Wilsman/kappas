@@ -30,8 +30,12 @@ import { TaskDetailsContent } from "@/components/TaskDetailsContent";
 import { cn } from "@/lib/utils";
 import {
   calculateLightkeeperProgress,
+  GETTING_ACQUAINTED_ID,
+  LIGHTKEEPER_LOYALTY_TRADERS,
+  LIGHTKEEPER_REQUIRED_LEVEL,
   LIGHTKEEPER_STAGE_TWO_TASKS,
   normalizeLightkeeperPath,
+  TOUR_TERMINAL_OBJECTIVE_ID,
   type LightkeeperPath,
   type LightkeeperRouteProgress,
   type LightkeeperStep,
@@ -48,6 +52,7 @@ import {
 interface LightkeeperJourneyProps {
   tasks: Task[];
   achievements: Achievement[];
+  playerLevel: number;
   scavKarma: number | null;
   completedTasks: Set<string>;
   completedTaskObjectives: Set<string>;
@@ -82,13 +87,13 @@ const PATH_ICONS = {
 const JOURNEY_SECTIONS = [
   {
     id: "lightkeeper-requirements",
-    label: "Unlock Network Provider",
-    compactLabel: "Unlock Provider",
+    label: "Requirements",
+    compactLabel: "Requirements",
   },
   {
     id: "lightkeeper-mechanic-taskline",
-    label: "Gain Access to Lightkeeper",
-    compactLabel: "Gain Access",
+    label: "To the Light",
+    compactLabel: "To the Light",
   },
   {
     id: "lightkeeper-getting-acquainted",
@@ -97,8 +102,13 @@ const JOURNEY_SECTIONS = [
   },
 ] as const;
 
-const KNOCK_KNOCK_ID = LIGHTKEEPER_STAGE_TWO_TASKS.at(-2)?.id ?? "";
-const GETTING_ACQUAINTED_ID = LIGHTKEEPER_STAGE_TWO_TASKS.at(-1)?.id ?? "";
+const PREPARATION_TASKS = LIGHTKEEPER_STAGE_TWO_TASKS.filter(
+  (task) => task.id !== GETTING_ACQUAINTED_ID,
+);
+
+// The Scav karma + Batya / Ticket / sidequest routes led to the removed
+// Network Provider quests. Kept hidden in case they return.
+const SHOW_NETWORK_PROVIDER_ROUTES: boolean = false;
 
 function getTaskName(tasksById: Map<string, Task>, taskId: string) {
   return tasksById.get(taskId)?.name ?? "Quest";
@@ -107,6 +117,7 @@ function getTaskName(tasksById: Map<string, Task>, taskId: string) {
 export function LightkeeperJourney({
   tasks,
   achievements,
+  playerLevel,
   scavKarma,
   completedTasks,
   completedTaskObjectives,
@@ -137,12 +148,14 @@ export function LightkeeperJourney({
   const progress = useMemo(
     () =>
       calculateLightkeeperProgress({
+        playerLevel,
         scavKarma,
         completedTasks,
         completedStorylineObjectives,
         completedStorylineMapNodes,
       }),
     [
+      playerLevel,
       scavKarma,
       completedTasks,
       completedStorylineObjectives,
@@ -166,18 +179,19 @@ export function LightkeeperJourney({
       ),
     [selectedTargetId, sidequestJourney],
   );
-  const knockKnockComplete =
-    completedTasks.has(KNOCK_KNOCK_ID) || progress.lightkeeperUnlocked;
-  const currentStageTwoId = progress.stageOneReady
-    ? progress.nextStageTwoTask?.id
-    : undefined;
+  const preparationCompleted = PREPARATION_TASKS.filter((task) =>
+    completedTasks.has(task.id),
+  ).length;
+  const preparationComplete =
+    preparationCompleted === PREPARATION_TASKS.length ||
+    progress.lightkeeperUnlocked;
   const journeyStatus = progress.lightkeeperUnlocked
     ? "Lightkeeper Unlocked"
     : !progress.stageOneReady
-      ? "Unlock Network Provider"
-      : knockKnockComplete
+      ? "Meet the requirements"
+      : preparationComplete
         ? "Getting Acquainted"
-        : `Gain access · ${Math.min(progress.stageTwoCompleted, 7)} / 7`;
+        : `To the Light · ${preparationCompleted} / ${PREPARATION_TASKS.length}`;
 
   const setSelectedPath = (path: LightkeeperPath) => {
     void setPathParam(path, { history: "push" });
@@ -269,15 +283,15 @@ export function LightkeeperJourney({
                 index === 0
                   ? progress.stageOneReady
                   : index === 1
-                    ? knockKnockComplete
+                    ? preparationComplete
                     : progress.lightkeeperUnlocked;
               const active =
                 !progress.lightkeeperUnlocked &&
                 ((index === 0 && !progress.stageOneReady) ||
                   (index === 1 &&
                     progress.stageOneReady &&
-                    !knockKnockComplete) ||
-                  (index === 2 && knockKnockComplete));
+                    !preparationComplete) ||
+                  (index === 2 && preparationComplete));
               return (
                 <button
                   key={section.id}
@@ -326,12 +340,58 @@ export function LightkeeperJourney({
           >
             <SectionEyebrow>Access requirements</SectionEyebrow>
             <h2 className="mt-1 text-xl font-bold uppercase tracking-wide text-foreground">
-              Unlock Network Provider - Part 1
+              Start To the Light
             </h2>
             <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-              Reach +2 Scav karma, then complete any one of the three routes.
-              Progress in every route is retained.
+              Mechanic offers the first quest, Trust but Verify, once you meet
+              all three requirements.
             </p>
+
+            <div className="mt-6 divide-y divide-border border border-border bg-card/35">
+              <RequirementRow
+                title={`Player level ${LIGHTKEEPER_REQUIRED_LEVEL}`}
+                description={`Your level is set to ${playerLevel}.`}
+              >
+                <RequirementState complete={progress.levelComplete} />
+              </RequirementRow>
+              <RequirementRow
+                title="Ask Mechanic about working with Lightkeeper"
+                description="Play the Tour storyline chapter until you learn about the Terminal from the intercom on Shoreline, then talk to Mechanic. Ticking this also ticks the intercom objective in your Storyline checklist."
+              >
+                <button
+                  type="button"
+                  aria-label={
+                    progress.terminalComplete
+                      ? "Mark Terminal intercom incomplete"
+                      : "Mark Terminal intercom complete"
+                  }
+                  className="flex size-11 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                  onClick={() =>
+                    onToggleStorylineObjective(TOUR_TERMINAL_OBJECTIVE_ID)
+                  }
+                >
+                  <RequirementState complete={progress.terminalComplete} />
+                </button>
+              </RequirementRow>
+              <RequirementRow
+                title="Loyalty level 3 with six traders"
+                description={`${LIGHTKEEPER_LOYALTY_TRADERS.join(", ")}. Check this one in game; it isn't tracked here.`}
+              />
+            </div>
+
+            <div className="mt-4 border border-sky-500/30 bg-sky-500/[0.06] px-4 py-3 text-sm text-muted-foreground sm:px-5">
+              <p className="font-semibold text-sky-300">
+                Going for the Debtor ending?
+              </p>
+              <p className="mt-1">
+                Hand Kerman 2 pieces of Major Evidence, then refuse to give him
+                more. That opens Getting Acquainted straight away, so you can
+                skip the quests before it and tick it below. Handing over the
+                armored case does not unlock Lightkeeper.
+              </p>
+            </div>
+
+            {SHOW_NETWORK_PROVIDER_ROUTES && (
 
             <div className="mt-6 border border-border bg-card/35">
               {progress.stageOneReached &&
@@ -499,6 +559,7 @@ export function LightkeeperJourney({
                 )}
               </div>
             </div>
+            )}
           </section>
 
           <JourneyMarker type="stage" muted={!progress.stageOneReady} />
@@ -507,7 +568,7 @@ export function LightkeeperJourney({
             className="scroll-mt-20 pb-10"
           >
             <SectionEyebrow muted={!progress.stageOneReady}>
-              Mechanic taskline
+              To the Light questline
             </SectionEyebrow>
             <h2
               className={cn(
@@ -520,23 +581,30 @@ export function LightkeeperJourney({
               Gain access to Lightkeeper
             </h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              Complete Mechanic&apos;s taskline. Knock-Knock leads to Getting
-              Acquainted; the final task completes the unlock.
+              Complete the questline in order. Dangerous Ambitions and Bite the
+              Dust run together. Getting Acquainted completes the unlock.
             </p>
 
             <div className="mt-5 space-y-4">
               {LIGHTKEEPER_STAGE_TWO_TASKS.map((taskStep) => {
                 const task = tasksById.get(taskStep.id);
                 const complete = completedTasks.has(taskStep.id);
-                const current =
-                  progress.stageOneReady && taskStep.id === currentStageTwoId;
+                const current = progress.currentStageTwoTaskIds.includes(
+                  taskStep.id,
+                );
+                // The Debtor route reaches Getting Acquainted without the
+                // earlier quests, so it can always be marked.
                 const interactive =
-                  progress.stageOneReady && (current || complete);
+                  current ||
+                  complete ||
+                  taskStep.id === GETTING_ACQUAINTED_ID;
                 const status = complete
                   ? "Complete"
                   : current
                     ? "Current"
-                    : "Locked";
+                    : progress.lightkeeperUnlocked
+                      ? "Not needed"
+                      : "Locked";
 
                 return (
                   <article
@@ -595,7 +663,7 @@ export function LightkeeperJourney({
                           {taskStep.name}
                         </p>
                         <p className="mt-0.5 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                          {status}
+                          {taskStep.trader} · {status}
                         </p>
                       </div>
                       </div>
@@ -609,16 +677,33 @@ export function LightkeeperJourney({
                             Mark complete
                           </Button>
                         )}
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="min-h-11"
-                          onClick={() =>
-                            onOpenTask(taskStep.id, taskStep.name)
-                          }
-                        >
-                          View task
-                        </Button>
+                        {task ? (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="min-h-11"
+                            onClick={() => onOpenTask(taskStep.id, task.name)}
+                          >
+                            View task
+                          </Button>
+                        ) : (
+                          <Button
+                            asChild
+                            size="sm"
+                            variant="ghost"
+                            className="min-h-11"
+                          >
+                            <a
+                              href={taskStep.wikiUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              aria-label={`${taskStep.name} on the wiki`}
+                            >
+                              Wiki
+                              <ExternalLink className="size-3.5" />
+                            </a>
+                          </Button>
+                        )}
                       </div>
                     </div>
                     {task ? (
@@ -645,7 +730,7 @@ export function LightkeeperJourney({
                       />
                     ) : (
                       <p className="border-t border-border/70 px-4 py-4 text-xs text-muted-foreground">
-                        Task details are unavailable in the current data set.
+                        {taskStep.summary}
                       </p>
                     )}
                   </article>
@@ -753,6 +838,30 @@ function JourneyMarker({
           muted ? "text-muted-foreground" : "text-amber-500",
         )}
       />
+    </div>
+  );
+}
+
+function RequirementRow({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4 px-4 py-4 sm:px-5">
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-foreground">{title}</p>
+        <p className="mt-1 max-w-2xl text-xs text-muted-foreground">
+          {description}
+        </p>
+      </div>
+      {children && (
+        <div className="flex w-11 shrink-0 justify-center">{children}</div>
+      )}
     </div>
   );
 }
