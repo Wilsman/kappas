@@ -25,17 +25,28 @@ describe("ending path layout", () => {
     }
   );
 
-  it("keeps Savior's pvp and pve split on separate horizontal lanes", () => {
+  it("keeps optional steps beside the route instead of shifting it", () => {
     const { nodes, edges } = getEndingPathData("savior");
     const positions = new Map(
       nodes.map((node) => [node.id, node.position] as const)
     );
     const edgeIds = new Set(edges.map((edge) => `${edge.source}->${edge.target}`));
 
-    expect(positions.get("pvp")?.x).toBeLessThan(positions.get("pve")?.x ?? 0);
-    expect(positions.has("kill-5-no-scav")).toBe(true);
-    expect(edgeIds.has("pve->kill-5-no-scav")).toBe(true);
+    expect(positions.get("complete-all")?.x).toBe(0);
+    expect(positions.get("savior-ending")?.x).toBe(0);
+    expect(positions.get("minor-36")?.x).toBeGreaterThan(0);
+    expect(positions.get("little-triumphs")?.x).toBeGreaterThan(0);
     expect(edgeIds.has("kill-5-no-scav->btr-04")).toBe(true);
+  });
+
+  it("shows the price range between the two armored case choices", () => {
+    const survivor = endingInfos.find((ending) => ending.id === "survivor")!;
+    const fallen = endingInfos.find((ending) => ending.id === "fallen")!;
+
+    expect(survivor.stats.min.roubles).toBe(300000000);
+    expect(survivor.stats.max.roubles).toBe(500000000);
+    expect(fallen.stats.min.usd).toBe(1000000);
+    expect(fallen.stats.max.usd).toBe(1000000);
   });
 
   it("shows Survivor's case choice and payment branches", () => {
@@ -94,11 +105,11 @@ describe("ending path layout", () => {
     expect(positions.has("lk-case")).toBe(true);
     expect(edgeIds.has("recover->keep-self")).toBe(true);
     expect(edgeIds.has("recover->give-prapor-0")).toBe(true);
-    expect(edgeIds.has("keep-self->armored-hands")).toBe(true);
+    expect(edgeIds.has("ticket-keep->armored-hands")).toBe(true);
     expect(edgeIds.has("lk-case->armored-hands")).toBe(true);
   });
 
-  it("shows Savior's case choice and pvp/pve branches", () => {
+  it("shows Savior's case choice", () => {
     const { nodes, edges } = getEndingPathData("savior");
     const positions = new Map(
       nodes.map((node) => [node.id, node.position] as const)
@@ -114,11 +125,8 @@ describe("ending path layout", () => {
     expect(positions.get("armored-hands")?.x).toBe(0);
     expect(positions.has("prapor-comp")).toBe(true);
     expect(positions.has("lk-case")).toBe(true);
-    expect(positions.get("pvp")?.x).toBeLessThan(positions.get("pve")?.x ?? 0);
     expect(edgeIds.has("recover->keep-self")).toBe(true);
     expect(edgeIds.has("recover->give-prapor-0")).toBe(true);
-    expect(edgeIds.has("pvp->coop")).toBe(true);
-    expect(edgeIds.has("pve->kill-5-no-scav")).toBe(true);
   });
 
   it("shows Fallen's case choice and case-back branches", () => {
@@ -153,7 +161,7 @@ describe("ending path layout", () => {
     );
     expect(endings.get("survivor")?.routeNote).toContain("500m");
     expect(endings.get("survivor")?.routeNote).toContain("300m");
-    expect(endings.get("survivor")?.terminalAccessCost).toContain("5 million");
+    expect(endings.get("survivor")?.terminalAccessCost).toContain("6,256,000");
     expect(endings.get("survivor")?.playerGuidance).toContain("Avoid");
 
     expect(endings.get("savior")?.requirementHighlights.join(" ")).toContain(

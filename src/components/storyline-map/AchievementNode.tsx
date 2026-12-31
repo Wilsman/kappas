@@ -38,7 +38,7 @@ export default function AchievementNode({
 
       <div
         className={`
-          relative px-4 py-3 rounded-lg border-2 shadow-lg transition-all duration-200
+          relative w-[220px] px-4 py-3 rounded-lg border-2 shadow-lg transition-all duration-200
           ${
             isCompleted
               ? "border-amber-400 bg-gradient-to-br from-amber-950/65 to-amber-900/25"

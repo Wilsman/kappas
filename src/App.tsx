@@ -1544,6 +1544,12 @@ function App() {
   ]);
 
   const handleOpenStorylineMap = useCallback(() => {
+    setStorylineView("fullMap");
+    setSelectedEndingId(null);
+    setViewMode("storyline-map");
+  }, []);
+
+  const handleOpenStorylineEndings = useCallback(() => {
     setStorylineView("selector");
     setSelectedEndingId(null);
     setViewMode("storyline-map");
@@ -3826,12 +3832,6 @@ function App() {
     [],
   );
 
-  const handleOpenTicket = useCallback(() => {
-    setStorylineView("fullMap");
-    setSelectedEndingId(null);
-    setViewMode("storyline-map");
-  }, []);
-
   // Derive which totals to display in the right Progress panel based on Focus mode
   const { displayTotalQuests, displayCompletedQuests } = useMemo(() => {
     if (focusMode === "kappa") {
@@ -3920,7 +3920,9 @@ function App() {
         <AppSidebar
           viewMode={viewMode}
           onSetViewMode={setViewMode}
+          isStorylineFullMap={storylineView === "fullMap"}
           onOpenStorylineMap={handleOpenStorylineMap}
+          onOpenStorylineEndings={handleOpenStorylineEndings}
           onSetFocus={handleSetFocus}
           focusMode={focusMode}
           profiles={profiles}
@@ -4300,7 +4302,7 @@ function App() {
                             handleToggleStorylineMapNode
                           }
                           onOpenTask={handleOpenLightkeeperTask}
-                          onOpenTicket={handleOpenTicket}
+                          onOpenTicket={handleOpenStorylineMap}
                         />
                       ) : viewMode === "kappa" ? (
                         <KappaJourney
@@ -4501,6 +4503,7 @@ function App() {
                           onBack={() => setViewMode("storyline")}
                           viewMode={storylineView}
                           selectedEndingId={selectedEndingId}
+                          gameMode={activeProfileGameMode}
                           onViewChange={(newView, endingId) => {
                             setStorylineView(newView);
                             setSelectedEndingId(endingId || null);

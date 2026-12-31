@@ -38,7 +38,7 @@ function StoryNode({ data }: { data: StoryNodeData }) {
   return (
     <div
       className={cn(
-        "min-w-[200px] max-w-[260px] rounded-lg border-2 bg-card p-3 shadow-lg transition-all",
+        "w-[220px] rounded-lg border-2 bg-card p-3 shadow-lg transition-all",
         // Completed state takes priority
         data.isCompleted && "border-green-500 bg-green-500/10",
         // Current step
@@ -102,7 +102,7 @@ function StoryNode({ data }: { data: StoryNodeData }) {
       />
       <div className="space-y-1.5">
         {/* Badges row for craft, time gate, and cost indicators */}
-        {hasCostOrTime && !data.isCompleted && (
+        {hasWaitTime && !data.isCompleted && (
           <div className="flex flex-wrap gap-1 mb-1">
             {isCraft && (
               <span className="inline-flex items-center gap-0.5 rounded bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-medium text-cyan-400">
@@ -112,11 +112,6 @@ function StoryNode({ data }: { data: StoryNodeData }) {
             {isTimeGate && (
               <span className="inline-flex items-center gap-0.5 rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-medium text-rose-400">
                 ⏳ {waitLabel || "Wait"}
-              </span>
-            )}
-            {hasCost && (
-              <span className="inline-flex items-center gap-0.5 rounded bg-yellow-500/20 px-1.5 py-0.5 text-[10px] font-medium text-yellow-400">
-                💰 Cost
               </span>
             )}
           </div>
@@ -171,7 +166,7 @@ function StoryNode({ data }: { data: StoryNodeData }) {
         )}
         {data.isIrreversible && (
           <span className="inline-block rounded bg-red-500/20 px-1.5 py-0.5 text-[10px] font-medium text-red-500">
-            Irreversible
+            Point of no return
           </span>
         )}
         {data.isUndetermined && (

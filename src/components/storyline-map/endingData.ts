@@ -2,8 +2,9 @@ import type { Node, Edge } from "@xyflow/react";
 import {
   initialNodes,
   initialEdges,
-  findPathToNode,
+  estimateNodeHeight,
   getPathBreakdown,
+  getRoute,
 } from "./storylineMapData";
 import type { EndingType } from "./EndingNode";
 
@@ -15,6 +16,15 @@ export interface EndingReward {
   name: string;
   icon?: string;
   description?: string;
+}
+
+export interface EndingStats {
+  craftHours: number;
+  timeGateHours: number;
+  roubles: number;
+  btc: number;
+  usd: number;
+  steps: number;
 }
 
 export interface EndingInfo {
@@ -32,13 +42,9 @@ export interface EndingInfo {
   terminalAccessCost?: string;
   playerGuidance: string;
   guidanceTone: "avoid" | "recommended" | "warning" | "grind";
-  // Pre-calculated from path data
-  totalCraftHours: number;
-  totalTimeGateHours: number;
-  totalCostRoubles: number;
-  totalCostBTC: number;
-  totalCostUSD: number;
-  totalSteps: number;
+  // Pre-calculated from path data. Min and max differ when keeping the case or
+  // giving it to Prapor changes the price or the waiting.
+  stats: { min: EndingStats; max: EndingStats };
   // Rewards
   rewards: EndingReward[];
   // Node IDs for this ending (can have multiple paths)
@@ -58,12 +64,20 @@ const ENDING_NODE_IDS = {
 };
 
 const ENDING_LAYOUT_X_GAP = 360;
-const ENDING_LAYOUT_Y_GAP = 128;
+const ENDING_LAYOUT_Y_GAP = 40;
 
+// One target per branch, so an ending's view shows every way to reach it
 const ENDING_ROUTE_BRANCH_TARGETS: Record<string, string[]> = {
-  survivor: ["survivor-ending", "lk-case", "sl-300", "sl-48"],
-  savior: ["savior-ending", "lk-case", "coop", "kill-5-no-scav"],
-  fallen: ["fallen-ending", "lk-case", "military-50"],
+  survivor: [
+    "survivor-ending",
+    "lk-case",
+    "sl-300",
+    "sl-48",
+    "i-am-speed",
+    "kappa-late",
+  ],
+  savior: ["savior-ending", "lk-case", "little-triumphs", "warn-btr"],
+  fallen: ["fallen-ending", "lk-case", "case-back", "military-50"],
   debtor: ["debtor-ending", "lk-case"],
 };
 
@@ -86,11 +100,19 @@ function getUniqueNodesById(nodeLists: Node[][]): Node[] {
 function getEndingRoutePathNodes(endingId: string, endingNodeId: string) {
   const targetIds = ENDING_ROUTE_BRANCH_TARGETS[endingId] ?? [endingNodeId];
 
-  return getUniqueNodesById(
-    targetIds.map((targetId) =>
-      findPathToNode(targetId, initialNodes, initialEdges),
-    ),
+  const nodes = getUniqueNodesById(
+    targetIds.map((targetId) => getRoute(targetId)?.nodes ?? []),
   );
+
+  // Little Triumphs is reachable from both of Kerman's endings
+  return endingId === "debtor"
+    ? getUniqueNodesById([
+        nodes,
+        initialNodes.filter((node) =>
+          ["minor-36", "little-triumphs"].includes(node.id),
+        ),
+      ])
+    : nodes;
 }
 
 function calculateEndingNodeDepths(pathNodes: Node[], pathEdges: Edge[]) {
@@ -174,6 +196,7 @@ function compactEndingPathNodes(pathNodes: Node[], pathEdges: Edge[]): Node[] {
   }
 
   for (const node of pathNodes) {
+    if (node.data.isSideNote) continue;
     const depth = depths.get(node.id) ?? 0;
     const nodesAtDepth = nodesByDepth.get(depth) ?? [];
     nodesAtDepth.push(node);
@@ -242,75 +265,69 @@ function compactEndingPathNodes(pathNodes: Node[], pathEdges: Edge[]): Node[] {
     });
   }
 
-  return pathNodes.map((node) => {
-    const depth = depths.get(node.id) ?? 0;
-
-    return {
-      ...node,
-      position: {
-        x: assignedX.get(node.id) ?? 0,
-        y: depth * ENDING_LAYOUT_Y_GAP,
-      },
-    };
-  });
-}
-
-// Calculate stats for a specific ending by finding the shortest path
-function calculateEndingStats(endingNodeIds: string[]): {
-  totalCraftHours: number;
-  totalTimeGateHours: number;
-  totalCostRoubles: number;
-  totalCostBTC: number;
-  totalCostUSD: number;
-  totalSteps: number;
-} {
-  let bestPath = {
-    totalCraftHours: Infinity,
-    totalTimeGateHours: Infinity,
-    totalCostRoubles: Infinity,
-    totalCostBTC: Infinity,
-    totalCostUSD: Infinity,
-    totalSteps: Infinity,
-  };
-
-  for (const endingId of endingNodeIds) {
-    const pathNodes = findPathToNode(endingId, initialNodes, initialEdges);
-    if (pathNodes.length === 0) continue;
-
-    const breakdown = getPathBreakdown(pathNodes);
-
-    // Use the path with lowest total cost as "best"
-    const totalCost =
-      breakdown.totalCostRoubles +
-      breakdown.totalCostBTC * 10000000 +
-      breakdown.totalCostUSD * 150; // Rough USD conversion
-    const bestTotalCost =
-      bestPath.totalCostRoubles +
-      bestPath.totalCostBTC * 10000000 +
-      bestPath.totalCostUSD * 150;
-
-    if (totalCost < bestTotalCost || bestPath.totalSteps === Infinity) {
-      bestPath = {
-        totalCraftHours: breakdown.totalCraftHours,
-        totalTimeGateHours: breakdown.totalTimeGateHours,
-        totalCostRoubles: breakdown.totalCostRoubles,
-        totalCostBTC: breakdown.totalCostBTC,
-        totalCostUSD: breakdown.totalCostUSD,
-        totalSteps: breakdown.steps.length,
-      };
-    }
+  // Side notes sit to the right of the route instead of pushing it sideways
+  for (const node of pathNodes) {
+    if (!node.data.isSideNote) continue;
+    const rowXs = pathNodes
+      .filter((other) => depths.get(other.id) === depths.get(node.id))
+      .map((other) => assignedX.get(other.id))
+      .filter((value): value is number => value !== undefined);
+    assignedX.set(node.id, Math.max(0, ...rowXs) + ENDING_LAYOUT_X_GAP);
   }
 
-  return bestPath.totalSteps === Infinity
-    ? {
-        totalCraftHours: 0,
-        totalTimeGateHours: 0,
-        totalCostRoubles: 0,
-        totalCostBTC: 0,
-        totalCostUSD: 0,
-        totalSteps: 0,
-      }
-    : bestPath;
+  // Each row is as tall as its tallest card
+  const rowHeights: number[] = [];
+  for (const node of pathNodes) {
+    const depth = depths.get(node.id) ?? 0;
+    rowHeights[depth] = Math.max(
+      rowHeights[depth] ?? 0,
+      estimateNodeHeight(node),
+    );
+  }
+  const rowY = rowHeights.map((_, depth) =>
+    rowHeights
+      .slice(0, depth)
+      .reduce((sum, height) => sum + height + ENDING_LAYOUT_Y_GAP, 0),
+  );
+
+  return pathNodes.map((node) => ({
+    ...node,
+    position: {
+      x: assignedX.get(node.id) ?? 0,
+      y: rowY[depths.get(node.id) ?? 0],
+    },
+  }));
+}
+
+/** Totals for an ending across both answers to the armored case choice. */
+function calculateEndingStats(endingNodeId: string): EndingInfo["stats"] {
+  const breakdowns = (["keep", "give"] as const).map((caseChoice) =>
+    getPathBreakdown(getRoute(endingNodeId, caseChoice)?.nodes ?? []),
+  );
+  const collect = (
+    pick: (...values: number[]) => number,
+    useMax: boolean,
+  ): EndingStats => {
+    const over = (value: (b: (typeof breakdowns)[number]) => number) =>
+      pick(...breakdowns.map(value));
+
+    return {
+      craftHours: over((b) =>
+        useMax ? (b.totalCraftHoursMax ?? b.totalCraftHours) : b.totalCraftHours,
+      ),
+      timeGateHours: over((b) =>
+        useMax
+          ? (b.totalTimeGateHoursMax ?? b.totalTimeGateHours)
+          : b.totalTimeGateHours,
+      ),
+      roubles: over((b) => b.totalCostRoubles),
+      btc: over((b) => b.totalCostBTC),
+      usd: over((b) => b.totalCostUSD),
+      steps: over((b) => b.steps.filter((step) => !step.isContingency).length),
+    };
+  };
+
+  return { min: collect(Math.min, false), max: collect(Math.max, true) };
 }
 
 // ============================================================================
@@ -337,14 +354,15 @@ export const endingInfos: EndingInfo[] = [
     ],
     requirementHighlights: [
       "Either 300 million or 500 million roubles",
-      "5 million roubles to buy Terminal entry each failed attempt",
+      "If you kept the case: also finish Prapor's tasks within 72 hours, or hand over your Kappa container",
+      "6.3 million roubles to buy Terminal entry each failed attempt",
     ],
     terminalAccessCost:
-      "Buy a new Terminal note from Prapor for 5 million roubles each attempt.",
+      "Buy a new Terminal note from Prapor for 6,256,000 roubles each attempt (2 per trader reset).",
     playerGuidance:
       "Avoid this ending unless you want the easiest route and can pay 300m/500m roubles.",
     guidanceTone: "avoid",
-    ...calculateEndingStats(ENDING_NODE_IDS.survivor),
+    stats: calculateEndingStats(ENDING_NODE_IDS.survivor[0]),
     rewards: [
       { name: "Survivor Armband", icon: "🎗️", description: "Cosmetic only" },
       { name: "Survivor Poster", icon: "🖼️", description: "Commemorative art" },
@@ -355,7 +373,7 @@ export const endingInfos: EndingInfo[] = [
       "Don't work with Kerman",
       "Pay Prapor 300M/500M Roubles",
     ],
-    achievements: ["Easy Way"],
+    achievements: ["Easy Way", "I am Speed"],
   },
   {
     id: "savior",
@@ -379,15 +397,16 @@ export const endingInfos: EndingInfo[] = [
     ],
     requirementHighlights: [
       "Must complete every other storyline chapter",
-      "Requires 4.0 Fence rep and 0.4 BTR rep",
+      "Requires 4.0 Fence rep and 0.4 BTR rep (don't complete Choose Your Friends Wisely)",
+      "Requires Intelligence Center level 3",
       "Requires Solar Power and final Terminal keycard craft",
     ],
     terminalAccessCost:
-      "Each failed Terminal attempt requires crafting the keycard again for 5h 30m, plus a new Blank RFID Card craft that also takes 5h 30m.",
+      "Each failed Terminal attempt requires crafting the keycard again for 5h 30m, which uses up another Blank RFID Card.",
     playerGuidance:
       "Most tasks and rep required, 4.0 Fence Rep, 0.4 BTR Rep and completion of ALL the other storyline chapters.",
     guidanceTone: "recommended",
-    ...calculateEndingStats(ENDING_NODE_IDS.savior),
+    stats: calculateEndingStats(ENDING_NODE_IDS.savior[0]),
     rewards: [
       // All items are Found in Raid (FIR) - PvE exclusive reward
       { name: "1x Red Rebel", icon: "⛏️", description: "FIR" },
@@ -412,7 +431,7 @@ export const endingInfos: EndingInfo[] = [
       { name: "3x TKPD", icon: "🔫", description: "FIR" },
       { name: "3x MK-18 Mjolnir", icon: "🔫", description: "FIR" },
       { name: "3x PKP", icon: "🔫", description: "FIR" },
-      { name: "40K USD", icon: "💵", description: "Cash reward" },
+      { name: "200K USD", icon: "💵", description: "40K in PvE" },
     ],
     endingNodeIds: ENDING_NODE_IDS.savior,
     keyDecisions: [
@@ -422,7 +441,7 @@ export const endingInfos: EndingInfo[] = [
       "Complete all story chapters",
       "Get 4.0 Fence rep & 0.4 BTR rep",
     ],
-    achievements: [],
+    achievements: ["Little Triumphs"],
   },
   {
     id: "fallen",
@@ -431,7 +450,7 @@ export const endingInfos: EndingInfo[] = [
     description:
       "Escape Tarkov by refusing to help Kerman after working with him - requires 1M USD and giving up secure container",
     tagline: "The path of betrayal",
-    color: "#6b7280",
+    color: "#ef4444",
     icon: "💀",
     iconUrl:
       "https://assets.tarkov.dev/achievement-68e8f042b8efa2bbeb009d89-icon.webp",
@@ -445,16 +464,16 @@ export const endingInfos: EndingInfo[] = [
     ],
     requirementHighlights: [
       "Pay 1,000,000 USD to Prapor",
-      "May require giving up a secure container",
+      "If you kept the case: hand over a Kappa, Theta or Epsilon container, 40 repair kits and 50 military components",
       "Not the rouble route, but still extremely expensive",
     ],
     terminalAccessCost:
-      "Each failed Terminal attempt requires crafting the keycard again for 5h 30m, plus a new Blank RFID Card craft that also takes 5h 30m.",
+      "Each failed Terminal attempt requires crafting the keycard again for 5h 30m, which uses up another Blank RFID Card.",
     playerGuidance: "This is also a very expensive ending: 1 million USD.",
     guidanceTone: "warning",
-    ...calculateEndingStats(ENDING_NODE_IDS.fallen),
+    stats: calculateEndingStats(ENDING_NODE_IDS.fallen[0]),
     rewards: [
-      { name: "10M Roubles", icon: "💰", description: "Cash payout" },
+      { name: "10M Roubles", icon: "💰", description: "3M in PvE" },
       {
         name: "Money Case",
         icon: "💼",
@@ -482,7 +501,7 @@ export const endingInfos: EndingInfo[] = [
     iconUrl:
       "https://assets.tarkov.dev/achievement-68e8f04eb841bc8ac305350a-icon.webp",
     routeNote:
-      "Hand over case to Prapor, unlock Lightkeeper,  work with Kerman, hand over 2x evidence on Terragroup to Kerman, then pay 40 BTC",
+      "Hand over case to Prapor, unlock Lightkeeper, work with Kerman, pay 40 BTC, then hand over 2x major evidence on Terragroup to Kerman and stop working with him",
     mainRoute: [
       "Hand over case to Prapor",
       "Shortcut to Lightkeeper unlock tasks",
@@ -491,6 +510,7 @@ export const endingInfos: EndingInfo[] = [
       "Hand over 2x evidence on Terragroup to Kerman",
     ],
     requirementHighlights: [
+      "Requires Intelligence Center level 3",
       "Trade 1 Blue Folder with Lightkeeper for a Terminal attempt",
       "Get 30 PMC kills on Woods",
       "Give 100 dogtags to Lightkeeper",
@@ -501,9 +521,11 @@ export const endingInfos: EndingInfo[] = [
     playerGuidance:
       "30 PMC kills, 100 dogtag hand in, marked room access, and Lightkeeper hand-ins.",
     guidanceTone: "grind",
-    ...calculateEndingStats(ENDING_NODE_IDS.debtor),
+    stats: calculateEndingStats(ENDING_NODE_IDS.debtor[0]),
     rewards: [
-      { name: "30,000 EUR", icon: "💶", description: "Cash reward" },
+      { name: "120K EUR", icon: "💶", description: "30K in PvE" },
+      { name: "1x Red Rebel", icon: "⛏️", description: "FIR" },
+      { name: "1x Taiga", icon: "🔪", description: "FIR" },
       { name: "4x AP-20 Boxes", icon: "📦", description: "FIR" },
       { name: "10x M993 Boxes", icon: "📦", description: "FIR" },
       { name: "10x Hybrid Boxes", icon: "📦", description: "FIR" },
@@ -515,7 +537,7 @@ export const endingInfos: EndingInfo[] = [
       { name: "Plates Case", icon: "📦", description: "FIR" },
       { name: "Iskra", icon: "�", description: "FIR" },
       { name: "Hose", icon: "🧴", description: "FIR" },
-      { name: "2x RShG-2", icon: "💥", description: "FIR" },
+      { name: "3x RShG-2", icon: "💥", description: "FIR" },
       { name: "Condensed Milk", icon: "🥛", description: "FIR" },
       { name: "3x AA-12", icon: "🔫", description: "FIR" },
       { name: "3x M60E6", icon: "🔫", description: "FIR" },
@@ -538,7 +560,7 @@ export const endingInfos: EndingInfo[] = [
       "Stop working with Kerman",
       "Work with Lightkeeper",
     ],
-    achievements: ["U Turn"],
+    achievements: ["U Turn", "Little Triumphs"],
   },
 ];
 
@@ -549,11 +571,10 @@ export const endingInfos: EndingInfo[] = [
 export function getEndingPathData(endingId: string): {
   nodes: Node[];
   edges: Edge[];
-  breakdown: ReturnType<typeof getPathBreakdown>;
 } {
   const endingInfo = endingInfos.find((e) => e.id === endingId);
   if (!endingInfo) {
-    return { nodes: [], edges: [], breakdown: getPathBreakdown([]) };
+    return { nodes: [], edges: [] };
   }
 
   let pathNodes: Node[] = [];
@@ -571,7 +592,6 @@ export function getEndingPathData(endingId: string): {
   return {
     nodes: compactEndingPathNodes(pathNodes, pathEdges),
     edges: pathEdges,
-    breakdown: getPathBreakdown(pathNodes),
   };
 }
 
@@ -600,6 +620,15 @@ export function formatUSD(amount: number): string {
     return `${(amount / 1000).toFixed(0)}K USD`;
   }
   return `${amount} USD`;
+}
+
+/** "300M ₽ - 500M ₽", or a single value when both ends are the same. */
+export function formatRange(
+  min: number,
+  max: number,
+  format: (value: number) => string,
+): string {
+  return min === max ? format(min) : `${format(min)} - ${format(max)}`;
 }
 
 export function formatHours(hours: number): string {

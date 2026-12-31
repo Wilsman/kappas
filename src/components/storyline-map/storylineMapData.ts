@@ -17,6 +17,7 @@ export interface PathStep {
   isTimeGate?: boolean;
   timeGateHours?: number;
   timeGateHoursMax?: number;
+  isContingency?: boolean;
 }
 
 export interface PathBreakdown {
@@ -31,133 +32,232 @@ export interface PathBreakdown {
 }
 
 type StorylineNode = Node<Record<string, unknown>, string>;
-type StorylineNodeInput = Omit<StorylineNode, "position"> & {
-  position?: StorylineNode["position"];
-};
+type StorylineNodeInput = Omit<StorylineNode, "position">;
 
-const storylineNodePositions = {
-  title: { x: 800, y: -500 },
-  recover: { x: 800, y: -400 },
-  "keep-self": { x: 520, y: -280 },
-  "give-prapor-0": { x: 1080, y: -276 },
-  "prapor-comp": { x: 1080, y: -132 },
-  "lk-access": { x: 1080, y: -29 },
-  "talk-lk-0": { x: 1080, y: 55 },
-  "yellow-flare": { x: 1080, y: 145 },
-  "kill-15": { x: 1080, y: 255 },
-  "lk-case": { x: 1080, y: 356 },
-  "armored-hands": { x: 800, y: 457 },
-  "open-case": { x: 800, y: 546 },
-  "tg-48": { x: 800, y: 628 },
-  "case-open": { x: 800, y: 728 },
-  "dont-work": { x: 400, y: 850 },
-  "work-together": { x: 1200, y: 850 },
-  "sl-shore": { x: 120, y: 1000 },
-  "sl-key-fail": { x: 120, y: 1100 },
-  "sl-300": { x: -120, y: 1228 },
-  "sl-500": { x: 360, y: 1225 },
-  "sl-tg": { x: 360, y: 1394 },
-  "sl-5": { x: 360, y: 1480 },
-  "sl-flash": { x: 360, y: 1576 },
-  "sl-kill-50": { x: 360, y: 1680 },
-  "sl-kill-4": { x: 360, y: 1768 },
-  "sl-48": { x: 360, y: 1856 },
-  "sl-note": { x: 120, y: 2006 },
-  "sl-easy": { x: 120, y: 2106 },
-  "end-setup-survivor": { x: 120, y: 3533 },
-  "fail-survivor": { x: 120, y: 3673 },
-  "survivor-ending": { x: 120, y: 3834 },
-  "wt-search": { x: 1200, y: 1011 },
-  "wt-keycard": { x: 1200, y: 1111 },
-  "tg-24": { x: 1200, y: 1189 },
-  "wt-pay-mech": { x: 1200, y: 1289 },
-  "wt-elekt": { x: 1200, y: 1442 },
-  "wt-activate": { x: 1200, y: 1542 },
-  "tg-50": { x: 1200, y: 1642 },
-  "wt-shore": { x: 1200, y: 1742 },
-  "hk-savior": { x: 760, y: 1877 },
-  "nk-fallen": { x: 1200, y: 1850 },
-  "hk-debtor": { x: 1800, y: 1864 },
-  "audio-note": { x: 760, y: 2057 },
-  "complete-all": { x: 760, y: 2157 },
-  "tg-48b": { x: 760, y: 2271 },
-  trusted: { x: 760, y: 2374 },
-  "fence-4": { x: 760, y: 2474 },
-  pvp: { x: 620, y: 2601 },
-  pve: { x: 900, y: 2603 },
-  "kill-5-no-scav": { x: 900, y: 2705 },
-  coop: { x: 620, y: 2705 },
-  "btr-04": { x: 760, y: 2872 },
-  "warn-btr": { x: 420, y: 2577 },
-  "solar-savior": { x: 760, y: 3039 },
-  "build-72-savior": { x: 760, y: 3186 },
-  "final-craft-savior": { x: 760, y: 3286 },
-  "end-setup-savior": { x: 760, y: 3545 },
-  "fail-savior": { x: 760, y: 3678 },
-  "savior-ending": { x: 760, y: 3827 },
-  enough: { x: 1200, y: 2018 },
-  "talk-prapor": { x: 1200, y: 2129 },
-  "case-back": { x: 1030, y: 2222 },
-  "no-case-back": { x: 1360, y: 2223 },
-  "repair-40": { x: 1360, y: 2353 },
-  "secure-cont": { x: 1360, y: 2443 },
-  "military-50": { x: 1360, y: 2543 },
-  "bio-case": { x: 1200, y: 2660 },
-  "usd-1m": { x: 1200, y: 2770 },
-  "will-blow": { x: 1200, y: 2941 },
-  "tg-48c": { x: 1200, y: 3044 },
-  "hash-usb": { x: 1200, y: 3141 },
-  "solar-fallen": { x: 1200, y: 3242 },
-  "build-72-fallen": { x: 1200, y: 3339 },
-  "final-craft-fallen": { x: 1200, y: 3442 },
-  "end-setup-fallen": { x: 1200, y: 3563 },
-  "fail-fallen": { x: 1200, y: 3698 },
-  "fallen-ending": { x: 1200, y: 3827 },
-  "hand-2-major": { x: 1800, y: 2053 },
-  "u-turn": { x: 1800, y: 2169 },
-  "talk-lk": { x: 1800, y: 2277 },
-  topo: { x: 1800, y: 2360 },
-  "tg-24b": { x: 1800, y: 2475 },
-  "hash-drive": { x: 1800, y: 2573 },
-  "kill-30": { x: 1800, y: 2686 },
-  amulet: { x: 1800, y: 2782 },
-  place: { x: 1800, y: 2907 },
-  "lk-key": { x: 1800, y: 3154 },
-  "end-setup-debtor": { x: 1800, y: 3581 },
-  "fail-debtor": { x: 1800, y: 3714 },
-  "debtor-ending": { x: 1800, y: 3827 },
+export const STORYLINE_CHART = {
+  version: "1.8.0",
+  updated: "29 Dec 2026",
 } as const;
 
-function applyStorylineNodePositions(
-  nodes: StorylineNodeInput[]
-): StorylineNode[] {
-  const positionMap = storylineNodePositions as Record<
-    string,
-    { x: number; y: number }
-  >;
+export type CaseChoice = "keep" | "give";
+
+export const STORYLINE_NODE_WIDTH = 220;
+const NODE_GAP = 36;
+
+function countLines(text: unknown, charsPerLine: number): number {
+  if (typeof text !== "string" || !text) return 0;
+
+  let lines = 1;
+  let used = 0;
+  for (const word of text.split(" ")) {
+    if (used > 0 && used + 1 + word.length > charsPerLine) {
+      lines += 1;
+      used = word.length;
+    } else {
+      used += (used > 0 ? 1 : 0) + word.length;
+    }
+  }
+  return lines;
+}
+
+/** Rendered height of a map card, close enough to stack cards without overlap. */
+export function estimateNodeHeight(node: Pick<Node, "type" | "data">): number {
+  const data = node.data as Record<string, unknown>;
+  const text =
+    countLines(data.label, 24) * 20 +
+    countLines(data.description, 29) * 17 +
+    countLines(data.note, 29) * 17;
+  const hasBadge = Boolean(data.isCraft || data.isTimeGate);
+
+  return (
+    36 +
+    text +
+    (node.type === "ending" ? 130 : 0) +
+    (node.type === "decision" ? 34 : 0) +
+    (hasBadge ? 26 : 0) +
+    (data.cost ? 22 : 0) +
+    (data.isIrreversible ? 26 : 0)
+  );
+}
+
+// Column x positions. Endings run left to right in the same order as the chart.
+const COLUMN = {
+  survivorSide: 0,
+  survivor: 260,
+  warning: 520,
+  savior: 780,
+  minorEvidence: 1040,
+  debtor: 1300,
+  fallenCaseBack: 1560,
+  fallen: 1690,
+  fallenNoCaseBack: 1820,
+  keepCase: 520,
+  start: 650,
+  giveCase: 780,
+  workTogether: 1300,
+} as const;
+
+function layoutStorylineNodes(nodes: StorylineNodeInput[]): StorylineNode[] {
+  const nodesById = new Map(nodes.map((node) => [node.id, node]));
+  const positions = new Map<string, { x: number; y: number }>();
+
+  /** Stacks cards downwards from `y` and returns where the next card would go. */
+  const stack = (x: number, y: number, ids: string[]) => {
+    let nextY = y;
+    for (const id of ids) {
+      const node = nodesById.get(id);
+      if (!node) throw new Error(`Unknown storyline node: ${id}`);
+      positions.set(id, { x, y: nextY });
+      nextY += estimateNodeHeight(node) + NODE_GAP;
+    }
+    return nextY;
+  };
+  const yOf = (id: string) => positions.get(id)?.y ?? 0;
+
+  // Shared opening
+  const caseY = stack(COLUMN.start, 0, ["title", "recover"]);
+  stack(COLUMN.keepCase, caseY, ["keep-self", "ticket-keep"]);
+  const armoredY = stack(COLUMN.giveCase, caseY, [
+    "give-prapor-0",
+    "ticket-give",
+    "prapor-comp",
+    "lk-access",
+    "talk-lk-0",
+    "yellow-flare",
+    "kill-15",
+    "lk-case",
+  ]);
+  const kermanY = stack(COLUMN.start, armoredY, [
+    "armored-hands",
+    "open-case",
+    "tg-48",
+    "case-open",
+  ]);
+
+  // Survivor
+  const paymentY = stack(COLUMN.survivor, kermanY, [
+    "dont-work",
+    "sl-shore",
+    "sl-easy",
+    "sl-key-fail",
+  ]);
+  stack(COLUMN.survivorSide, paymentY, ["sl-300"]);
+  stack(COLUMN.survivor, paymentY, [
+    "sl-500",
+    "sl-tg",
+    "sl-5",
+    "sl-flash",
+    "sl-kill-50",
+    "sl-kill-4",
+    "sl-48",
+    "sl-note",
+    "end-setup-survivor",
+    "fail-survivor",
+    "survivor-ending",
+  ]);
+  stack(COLUMN.survivorSide, yOf("sl-48"), ["i-am-speed", "kappa-late"]);
+  stack(COLUMN.warning, yOf("sl-shore"), ["warn-btr"]);
+
+  // Work together with Kerman, then the three endings behind it
+  const branchY = stack(COLUMN.workTogether, kermanY, [
+    "work-together",
+    "wt-search",
+    "wt-keycard",
+    "tg-24",
+    "wt-pay-mech",
+    "wt-elekt",
+    "wt-activate",
+    "tg-50",
+    "wt-shore",
+  ]);
+  stack(COLUMN.savior, branchY, [
+    "hk-savior",
+    "audio-note",
+    "complete-all",
+    "intel-3-savior",
+    "tg-48b",
+    "trusted",
+    "fence-4",
+    "kill-5-no-scav",
+    "btr-04",
+    "solar-savior",
+    "build-72-savior",
+    "final-craft-savior",
+    "end-setup-savior",
+    "fail-savior",
+    "savior-ending",
+  ]);
+  stack(COLUMN.debtor, branchY, [
+    "hk-debtor",
+    "intel-3-debtor",
+    "hand-2-major",
+    "u-turn",
+    "lk-access-debtor",
+    "talk-lk",
+    "topo",
+    "tg-24b",
+    "hash-drive",
+    "kill-30",
+    "amulet",
+    "place",
+    "lk-key",
+    "end-setup-debtor",
+    "fail-debtor",
+    "debtor-ending",
+  ]);
+  stack(COLUMN.minorEvidence, yOf("audio-note"), [
+    "minor-36",
+    "little-triumphs",
+  ]);
+
+  const caseBackY = stack(COLUMN.fallen, branchY, [
+    "nk-fallen",
+    "enough",
+    "talk-prapor",
+  ]);
+  stack(COLUMN.fallenCaseBack, caseBackY, ["case-back"]);
+  const cargoY = stack(COLUMN.fallenNoCaseBack, caseBackY, [
+    "no-case-back",
+    "repair-40",
+    "secure-cont",
+    "military-50",
+  ]);
+  stack(COLUMN.fallen, cargoY, [
+    "bio-case",
+    "usd-1m",
+    "will-blow",
+    "tg-48c",
+    "hash-usb",
+    "solar-fallen",
+    "build-72-fallen",
+    "final-craft-fallen",
+    "end-setup-fallen",
+    "fail-fallen",
+    "fallen-ending",
+  ]);
 
   return nodes.map((node) => {
-    const pos = positionMap[node.id];
-    return {
-      ...node,
-      position: pos || node.position || { x: 0, y: 0 },
-    };
+    const position = positions.get(node.id);
+    if (!position) throw new Error(`Storyline node has no position: ${node.id}`);
+    return { ...node, position };
   });
 }
 
 // ============================================================================
-// NODES - Version 1.3.1 (last edited: 14.12.2025)
-// Based on Mermaid flowchart from @Callsign_Smokey
+// NODES - from @Callsign_Smokey's "Story Endings Flowchart" (see STORYLINE_CHART)
+// The chart has no timers: waits and extra details come from the EFT Wiki page
+// for The Ticket, craft and build times from tarkov.dev and the wiki's item
+// pages. All of them were last checked on 31 Dec 2026.
 // ============================================================================
 
-export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
+export const initialNodes: StorylineNode[] = layoutStorylineNodes([
   // ==================== TITLE / VERSION ====================
   {
     id: "title",
     type: "story",
     data: {
-      label: "The Ticket",
-      description: "Unlock by completing the Fallen Skies storyline chapter",
+      label: 'Finish the "Falling Skies" chapter',
+      description: "Leads into The Ticket",
     },
   },
 
@@ -166,8 +266,8 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     id: "recover",
     type: "story",
     data: {
-      label: "Recover Armored Case from Wrecked Crashed Plane",
-      description: "Starting point of the storyline",
+      label: "Recover Armored Case from the crashed plane",
+      description: "on Woods",
     },
   },
 
@@ -179,6 +279,7 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
       label: "Keep Case for yourself",
       description: "Point of no return",
       isIrreversible: true,
+      caseChoice: "keep",
     },
   },
   {
@@ -188,6 +289,31 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
       label: "Hand over Case to Prapor",
       description: "Point of no return",
       isIrreversible: true,
+      caseChoice: "give",
+    },
+  },
+  {
+    id: "ticket-keep",
+    type: "story",
+    data: {
+      label: 'Chapter "The Ticket" starts',
+      description: "Needs Intelligence Center Level 1, then wait for Kerman to reach out",
+      isTimeGate: true,
+      timeGateHours: 2,
+      timeGateHoursMax: 6,
+      caseChoice: "keep",
+    },
+  },
+  {
+    id: "ticket-give",
+    type: "story",
+    data: {
+      label: 'Chapter "The Ticket" starts',
+      description: "Needs Intelligence Center Level 1, then wait for Kerman to reach out",
+      isTimeGate: true,
+      timeGateHours: 2,
+      timeGateHoursMax: 6,
+      caseChoice: "give",
     },
   },
 
@@ -197,6 +323,7 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     type: "story",
     data: {
       label: "Find compromising material on Prapor",
+      mainTask: "Find material on Prapor on Lighthouse",
       description: "on Lighthouse",
     },
   },
@@ -205,7 +332,9 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     type: "story",
     data: {
       label: "Gain Lightkeeper Access",
-      description: "(Network Provider 1 is available)",
+      mainTask: "Unlock Lightkeeper",
+      isLightkeeperUnlock: true,
+      description: "(To the Light questline)",
     },
   },
   {
@@ -229,7 +358,8 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     type: "story",
     data: {
       label: "Kill 15 Targets without dying",
-      description: "(one Raid)",
+      mainTask: "Kill 15 targets in one Interchange raid",
+      description: "(one raid on Interchange)",
     },
   },
   {
@@ -255,14 +385,14 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     type: "story",
     data: {
       label: "Open the Case",
-      description: "(find Signal Jammer on Labs)",
+      description: "Needs Mechanic Loyalty Level 2 and the Signal Jammer from Labs",
     },
   },
   {
     id: "tg-48",
     type: "craft",
     data: {
-      label: "25h Craft at Workbench",
+      label: "Craft at Workbench",
       description: "Craft to open the case",
       isCraft: true,
       craftHours: 25,
@@ -324,7 +454,7 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
       description: "since you gave him the Case",
       cost: 300000000,
       currency: "roubles",
-      note: "300M ₽ (if gave case to Prapor)",
+      caseChoice: "give",
     },
   },
   {
@@ -335,7 +465,7 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
       description: "since you kept the Case",
       cost: 500000000,
       currency: "roubles",
-      note: "500M ₽ (if kept case)",
+      caseChoice: "keep",
     },
   },
 
@@ -345,17 +475,19 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     type: "story",
     data: {
       label: "Find 4 Terragroup report folders",
+      mainTask: "Find 4 TerraGroup folders on Labs",
       description: "on Labs",
+      note: "72 hour limit from here to the 4 PMC kills",
     },
   },
   {
     id: "sl-5",
     type: "craft",
     data: {
-      label: "3h Craft at Intel Centre",
+      label: "Craft at Intel Centre",
       description: "Process the data",
       isCraft: true,
-      craftHours: 3,
+      craftHours: 6,
     },
   },
   {
@@ -370,7 +502,8 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     id: "sl-kill-50",
     type: "story",
     data: {
-      label: "Kill 50 targets",
+      label: "Kill any 50 targets",
+      mainTask: "Kill 50 targets on Streets",
       description: "on Streets of Tarkov",
     },
   },
@@ -379,17 +512,35 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     type: "story",
     data: {
       label: "Kill 4 PMCs",
+      mainTask: "Kill 4 PMCs in one raid and survive",
       description: "(single raid and survive)",
     },
   },
   {
-    id: "sl-48",
-    type: "craft",
+    id: "i-am-speed",
+    type: "achievement",
     data: {
-      label: "48h Timegate",
-      description: "Wait for Prapor",
-      isTimeGate: true,
-      timeGateHours: 48,
+      label: "I am Speed",
+      description: "Achievement if done within 72 hours",
+      isSideNote: true,
+    },
+  },
+  {
+    id: "kappa-late",
+    type: "story",
+    data: {
+      label: "Hand in your Kappa Secure Container",
+      description: "Only if you miss the 72 hour limit",
+      isIrreversible: true,
+      isSideNote: true,
+    },
+  },
+  {
+    id: "sl-48",
+    type: "story",
+    data: {
+      label: "Report to Prapor",
+      description: "Once all of his tasks are done",
     },
   },
 
@@ -407,8 +558,7 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     type: "achievement",
     data: {
       label: "Easy Way",
-      description: "Achievement Unlocked",
-      note: "🏆 Achievement: Easy Way",
+      description: "Achievement unlocked",
     },
   },
 
@@ -419,7 +569,7 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     data: {
       label: "Head to Shoreline (21:00 to 06:00)",
       description:
-        "Intercom at Tower, swipe Keycard. Approach Terminal (no weapon in hand). Start escape attempt",
+        "Intercom at Tower, use the call button with Prapor's Note. Approach Terminal (no weapon in hand). Start escape attempt",
       note: "Final extraction sequence",
     },
   },
@@ -427,9 +577,10 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     id: "fail-survivor",
     type: "story",
     data: {
+      isContingency: true,
       label: "If attempt fails:",
-      description: "Buy a new Note for 5M roubles at Prapor (2 per reset)",
-      cost: 5000000,
+      description: "Buy a new Note for 6,256,000 roubles at Prapor (2 per reset)",
+      cost: 6256000,
       currency: "roubles",
     },
   },
@@ -449,7 +600,8 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     type: "story",
     data: {
       label: "Search for Masterkeycard and RFID Device",
-      description: "on Labs",
+      mainTask: "Find the master keycard on Labs",
+      description: "on Labs, needs a Black keycard with 2 uses",
     },
   },
   {
@@ -457,18 +609,18 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     type: "story",
     data: {
       label: "Keycard acquired, device not:",
-      description: "talk to Mechanic",
+      description: "Survive 30 minutes on Labs in total, then talk to Mechanic",
     },
   },
   {
     id: "tg-24",
     type: "craft",
     data: {
-      label: "12-24h timegate",
-      description: "Wait for Mechanic",
+      label: "Wait for Mechanic",
+      description: "Before he can help",
       isTimeGate: true,
-      timeGateHours: 12,
-      timeGateHoursMax: 24,
+      timeGateHours: 6,
+      timeGateHoursMax: 12,
     },
   },
   {
@@ -479,7 +631,6 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
       description: "Payment for RFID device info",
       cost: 40,
       currency: "btc",
-      note: "40 BTC",
     },
   },
   {
@@ -502,7 +653,7 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     id: "tg-50",
     type: "craft",
     data: {
-      label: "23h 30m Craft at Intel Centre",
+      label: "Craft at Intel Centre",
       description: "Process the RFID card",
       isCraft: true,
       craftHours: 23.5,
@@ -552,26 +703,57 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     type: "story",
     data: {
       label: "Listen to every audiotape and read every note",
-      description: "for all storys",
+      description: "You find them across all chapters",
     },
   },
   {
     id: "complete-all",
     type: "story",
     data: {
-      label: "Complete every other story chapter",
-      description: "and hand evidence in",
+      label: "Hand in 8 Major Evidence",
+      mainTask: "Get 8 Major Evidence from the other chapters",
+      description: "You need 8 of the 9 that exist, nearly all from other chapters",
+      isIrreversible: true,
+    },
+  },
+  {
+    id: "intel-3-savior",
+    type: "craft",
+    data: {
+      label: "Build Intelligence Center Level 3",
+      description: "Hideout requirement (mandatory)",
+      isCraft: true,
+      isHideoutBuild: true,
+      craftHours: 24,
+    },
+  },
+  {
+    id: "minor-36",
+    type: "story",
+    data: {
+      label: "Hand in all 36 minor Evidence",
+      description: "Optional, before you confirm the major Evidence with Kerman",
+      isSideNote: true,
+    },
+  },
+  {
+    id: "little-triumphs",
+    type: "achievement",
+    data: {
+      label: "Little Triumphs",
+      description: "Optional achievement",
+      isSideNote: true,
     },
   },
   {
     id: "tg-48b",
     type: "craft",
     data: {
-      label: "24-48h timegate",
-      description: "Wait for Kerman's trusted contact",
+      label: "Wait for Kerman's contact",
+      description: "Before Fence reaches out",
       isTimeGate: true,
-      timeGateHours: 24,
-      timeGateHoursMax: 48,
+      timeGateHours: 12,
+      timeGateHoursMax: 24,
     },
   },
   {
@@ -587,41 +769,18 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     type: "story",
     data: {
       label: "Get 4.0 Fence reputation",
+      mainTask: "Reach 4.0 Fence reputation",
       description: "Required reputation level",
     },
   },
 
-  // PVP/PVE split
-  {
-    id: "pvp",
-    type: "story",
-    data: {
-      label: "PVP",
-      description: "PVP Path",
-    },
-  },
-  {
-    id: "pve",
-    type: "story",
-    data: {
-      label: "PVE",
-      description: "PVE Path",
-    },
-  },
   {
     id: "kill-5-no-scav",
     type: "story",
     data: {
       label: "Kill 5 PMCs in a raid without killing scavs",
-      description: "(Shoreline and Interchange)",
-    },
-  },
-  {
-    id: "coop",
-    type: "story",
-    data: {
-      label: "Use Co-Op extract with a scav",
-      description: "(Woods and Reserve)",
+      mainTask: "Kill 5 PMCs in a raid without killing scavs, on 2 maps",
+      description: "Once on Shoreline and once on Interchange. Stay above 4.0 Fence",
     },
   },
   {
@@ -629,35 +788,36 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     type: "story",
     data: {
       label: "Raise BTR driver reputation to 0.4",
-      description: "(complete The Price of Independence)",
+      mainTask: "Reach 0.4 BTR driver reputation",
+      description: "Complete The Price of Independence, not Choose Your Friends Wisely",
     },
   },
   {
     id: "warn-btr",
     type: "story",
     data: {
-      label: "⚠️ Warning",
-      description:
-        "Failing BTR rep (or missing Major Evidence) can force you onto Survivor path",
-      note: "Be careful!",
+      label: "Kerman stops helping you",
+      description: "If you side with Skier and fail the BTR reputation, or miss any Major Evidence, you must take the Survivor path",
+      isSideNote: true,
     },
   },
   {
     id: "solar-savior",
     type: "story",
     data: {
-      label: "Build Solar Power (mandatory)",
-      description: "Hideout requirement",
+      label: "Build Solar Power",
+      description: "Hideout requirement (mandatory)",
     },
   },
   {
     id: "build-72-savior",
     type: "craft",
     data: {
-      label: "43h build time",
-      description: "Solar Power construction",
+      label: "Solar Power build time",
+      description: "You can start it long before this step",
       isCraft: true,
-      craftHours: 43,
+      isHideoutBuild: true,
+      craftHours: 72,
     },
   },
   {
@@ -678,7 +838,7 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     data: {
       label: "Head to Shoreline (21:00 to 06:00)",
       description:
-        "Intercom at Tower, swipe Keycard. Approach Terminal (no weapon in hand). Start escape attempt",
+        "Bring the Alpha-1 container from Kerman. Intercom at Tower, swipe Keycard. Approach Terminal (no weapon in hand). Start escape attempt",
       note: "Final extraction sequence",
     },
   },
@@ -686,6 +846,7 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     id: "fail-savior",
     type: "story",
     data: {
+      isContingency: true,
       label: "If attempt fails:",
       description: "Craft the Keycard again (5h 30m), needs a new Blank RFID Card",
       isCraft: true,
@@ -708,8 +869,7 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     type: "achievement",
     data: {
       label: "Enough of your Games!",
-      description: "Achievement Unlocked",
-      note: "🏆 Achievement: Enough of your Games!",
+      description: "Achievement unlocked",
     },
   },
   {
@@ -729,6 +889,7 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
       label: "If you handed the case to Prapor earlier",
       description: "and got it back from Lightkeeper",
       note: "Shorter path",
+      caseChoice: "give",
     },
   },
   {
@@ -737,7 +898,7 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     data: {
       label: "If you did not hand the case to Prapor earlier",
       description: "Longer path required",
-      note: "More requirements",
+      caseChoice: "keep",
     },
   },
 
@@ -747,6 +908,7 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     type: "story",
     data: {
       label: "Hand over 40 Repair Kits",
+      mainTask: "Hand in 40 full repair kits",
       description: "(100% durability, non-FIR)",
     },
   },
@@ -754,8 +916,9 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     id: "secure-cont",
     type: "story",
     data: {
-      label: "Hand over Gamma/Theta/Epsilon Secure Container",
-      description: "Give up your secure container",
+      label: "Hand over a Secure Container",
+      mainTask: "Give up a Kappa, Theta or Epsilon container",
+      description: "Kappa, Theta or Epsilon",
     },
   },
   {
@@ -763,6 +926,7 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     type: "story",
     data: {
       label: "Hand over 50 Military Components",
+      mainTask: "Hand in 50 military electronics",
       description: "(Virtex/COFDM/etc, non-FIR)",
     },
   },
@@ -772,19 +936,19 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     id: "bio-case",
     type: "story",
     data: {
-      label: "Get the Bio Weapon Case (Reserve RB-PKPM?)",
-      description: "Hand it over to Prapor",
+      label: 'Get the "Case with dangerous Cargo"',
+      mainTask: "Get the dangerous cargo case on Reserve",
+      description: "In room RB-PKPTS on Reserve. Hand it over to Prapor",
     },
   },
   {
     id: "usd-1m",
     type: "story",
     data: {
-      label: "Hand over 1M USD",
+      label: "Hand over 1 Million USD",
       description: "Payment to Prapor",
       cost: 1000000,
       currency: "usd",
-      note: "1M USD",
     },
   },
   {
@@ -792,18 +956,18 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     type: "achievement",
     data: {
       label: "Will it Blow?",
-      description: "Achievement Unlocked",
-      note: "🏆 Achievement: Will it Blow?",
+      description: "Achievement unlocked",
     },
   },
   {
     id: "tg-48c",
     type: "craft",
     data: {
-      label: "48h timegate",
-      description: "Wait for Prapor",
+      label: "Wait for Prapor",
+      description: "Before he hands you the USB stick",
       isTimeGate: true,
-      timeGateHours: 48,
+      timeGateHours: 18,
+      timeGateHoursMax: 24,
     },
   },
   {
@@ -818,18 +982,19 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     id: "solar-fallen",
     type: "story",
     data: {
-      label: "Build Solar Power (mandatory)",
-      description: "Hideout requirement",
+      label: "Build Solar Power",
+      description: "Hideout requirement (mandatory)",
     },
   },
   {
     id: "build-72-fallen",
     type: "craft",
     data: {
-      label: "43h build time",
-      description: "Solar Power construction",
+      label: "Solar Power build time",
+      description: "You can start it long before this step",
       isCraft: true,
-      craftHours: 43,
+      isHideoutBuild: true,
+      craftHours: 72,
     },
   },
   {
@@ -858,6 +1023,7 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     id: "fail-fallen",
     type: "story",
     data: {
+      isContingency: true,
       label: "If attempt fails:",
       description: "Craft the Keycard again (5h 30m), needs a new Blank RFID Card",
       isCraft: true,
@@ -876,11 +1042,24 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
 
   // ==================== DEBTOR PATH ====================
   {
+    id: "intel-3-debtor",
+    type: "craft",
+    data: {
+      label: "Build Intelligence Center Level 3",
+      description: "Hideout requirement (mandatory)",
+      isCraft: true,
+      isHideoutBuild: true,
+      craftHours: 24,
+    },
+  },
+  {
     id: "hand-2-major",
     type: "story",
     data: {
       label: "Hand 2 Major Evidence in to Kerman",
+      mainTask: "Get 2 Major Evidence",
       description: "then stop working with him",
+      isIrreversible: true,
     },
   },
   {
@@ -888,8 +1067,17 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     type: "achievement",
     data: {
       label: "U Turn",
-      description: "Achievement Unlocked",
-      note: "🏆 Achievement: U Turn",
+      description: "Achievement unlocked",
+    },
+  },
+  {
+    id: "lk-access-debtor",
+    type: "story",
+    data: {
+      label: "Gain Lightkeeper Access",
+      mainTask: "Unlock Lightkeeper",
+      isLightkeeperUnlock: true,
+      description: "(Network Provider 1 is available)",
     },
   },
   {
@@ -904,15 +1092,16 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     id: "topo",
     type: "story",
     data: {
-      label: "Find topographic recommendations (5 total)",
-      description: "5 maps, 1 per map",
+      label: "Find topographic reconnaissance (5 total)",
+      mainTask: "Find 5 sets of maps on 5 locations",
+      description: "Lighthouse, Woods, Customs, Ground Zero and Factory",
     },
   },
   {
     id: "tg-24b",
     type: "craft",
     data: {
-      label: "6h Craft at Intel Centre",
+      label: "Craft at Intel Centre",
       description: "Process the maps",
       isCraft: true,
       craftHours: 6,
@@ -922,7 +1111,7 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     id: "hash-drive",
     type: "story",
     data: {
-      label: "Bring a special flash drive with Hashmail",
+      label: "Bring a special flash drive with material",
       description: "to Lightkeeper",
     },
   },
@@ -931,6 +1120,7 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     type: "story",
     data: {
       label: "Kill 30 PMCs on Woods",
+      mainTask: "Kill 30 PMCs on Woods and hand in 100 dogtags",
       description: "and hand over 100 PMC dogtags",
     },
   },
@@ -939,14 +1129,15 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     type: "story",
     data: {
       label: "Find Cultist Amulet in each Marked Room",
-      description: "Collect all amulets",
+      mainTask: "Get 6 amulets from marked rooms",
+      description: "6 in total: Customs (1), Streets (2), Reserve (3)",
     },
   },
   {
     id: "place",
     type: "story",
     data: {
-      label: "Place all amulets at Shared Bedroom Marked Key",
+      label: "Place all amulets at the Lighthouse Island Stash Key",
       description: "on Lightkeeper Island",
     },
   },
@@ -974,6 +1165,7 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
     id: "fail-debtor",
     type: "story",
     data: {
+      isContingency: true,
       label: "If attempt fails:",
       description: "Barter a new keycard from Lightkeeper for 1 Blue Folder",
     },
@@ -990,707 +1182,263 @@ export const initialNodes: StorylineNode[] = applyStorylineNodePositions([
 ]);
 
 // ============================================================================
-// EDGES - Based on Mermaid flowchart connections
+// EDGES
 // ============================================================================
 
+const EDGE_COLOR = {
+  shared: "#94a3b8",
+  keepCase: "#3b82f6",
+  giveCase: "#f97316",
+  survivor: "#22c55e",
+  savior: "#f59e0b",
+  debtor: "#a78bfa",
+  fallen: "#ef4444",
+  optional: "#ec4899",
+} as const;
+
+/** Connects each node to the next one in the list. */
+function chain(color: string, ids: string[], dashed = false): Edge[] {
+  return ids.slice(1).map((target, index) => ({
+    id: `e-${ids[index]}-${target}`,
+    source: ids[index],
+    target,
+    style: {
+      stroke: color,
+      ...(dashed ? { strokeDasharray: "5,5" } : {}),
+    },
+  }));
+}
+
 export const initialEdges: Edge[] = [
-  // ==================== TOP: ARMORED CASE ====================
-  // Title -> Recover
-  {
-    id: "e-title-recover",
-    source: "title",
-    target: "recover",
-    style: { stroke: "#666" },
-  },
+  // Opening: keep the case, or give it away and win it back
+  ...chain(EDGE_COLOR.shared, ["title", "recover"]),
+  ...chain(EDGE_COLOR.keepCase, [
+    "recover",
+    "keep-self",
+    "ticket-keep",
+    "armored-hands",
+  ]),
+  ...chain(EDGE_COLOR.giveCase, [
+    "recover",
+    "give-prapor-0",
+    "ticket-give",
+    "prapor-comp",
+    "lk-access",
+    "talk-lk-0",
+    "yellow-flare",
+    "kill-15",
+    "lk-case",
+    "armored-hands",
+  ]),
+  ...chain(EDGE_COLOR.shared, [
+    "armored-hands",
+    "open-case",
+    "tg-48",
+    "case-open",
+  ]),
 
-  // Recover -> Keep/Give decision
-  {
-    id: "e-recover-keep",
-    source: "recover",
-    target: "keep-self",
-    style: { stroke: "#3b82f6" },
-  },
-  {
-    id: "e-recover-give",
-    source: "recover",
-    target: "give-prapor-0",
-    style: { stroke: "#ef4444" },
-  },
+  // Survivor
+  ...chain(EDGE_COLOR.survivor, [
+    "case-open",
+    "dont-work",
+    "sl-shore",
+    "sl-easy",
+    "sl-key-fail",
+    "sl-500",
+    "sl-tg",
+    "sl-5",
+    "sl-flash",
+    "sl-kill-50",
+    "sl-kill-4",
+    "sl-48",
+    "sl-note",
+    "end-setup-survivor",
+    "fail-survivor",
+    "survivor-ending",
+  ]),
+  ...chain(EDGE_COLOR.survivor, ["sl-key-fail", "sl-300", "sl-note"]),
+  ...chain(EDGE_COLOR.optional, ["sl-kill-4", "i-am-speed"], true),
+  ...chain(EDGE_COLOR.fallen, ["sl-kill-4", "kappa-late"], true),
 
-  // Keep path -> Armored Hands (direct)
-  {
-    id: "e-keep-armored",
-    source: "keep-self",
-    target: "armored-hands",
-    style: { stroke: "#3b82f6" },
-  },
+  // Work together with Kerman
+  ...chain(EDGE_COLOR.shared, [
+    "case-open",
+    "work-together",
+    "wt-search",
+    "wt-keycard",
+    "tg-24",
+    "wt-pay-mech",
+    "wt-elekt",
+    "wt-activate",
+    "tg-50",
+    "wt-shore",
+  ]),
 
-  // Give Prapor path (longer route to get case back)
-  {
-    id: "e-give-comp",
-    source: "give-prapor-0",
-    target: "prapor-comp",
-    style: { stroke: "#ef4444" },
-  },
-  {
-    id: "e-comp-lkaccess",
-    source: "prapor-comp",
-    target: "lk-access",
-    style: { stroke: "#ef4444" },
-  },
-  {
-    id: "e-lkaccess-talklk0",
-    source: "lk-access",
-    target: "talk-lk-0",
-    style: { stroke: "#ef4444" },
-  },
-  {
-    id: "e-talklk0-flare",
-    source: "talk-lk-0",
-    target: "yellow-flare",
-    style: { stroke: "#ef4444" },
-  },
-  {
-    id: "e-flare-kill15",
-    source: "yellow-flare",
-    target: "kill-15",
-    style: { stroke: "#ef4444" },
-  },
-  {
-    id: "e-kill15-lkcase",
-    source: "kill-15",
-    target: "lk-case",
-    style: { stroke: "#ef4444" },
-  },
-  {
-    id: "e-lkcase-armored",
-    source: "lk-case",
-    target: "armored-hands",
-    style: { stroke: "#ef4444" },
-  },
+  // Savior
+  ...chain(EDGE_COLOR.savior, [
+    "wt-shore",
+    "hk-savior",
+    "audio-note",
+    "complete-all",
+    "intel-3-savior",
+    "tg-48b",
+    "trusted",
+    "fence-4",
+    "kill-5-no-scav",
+    "btr-04",
+    "solar-savior",
+    "build-72-savior",
+    "final-craft-savior",
+    "end-setup-savior",
+    "fail-savior",
+    "savior-ending",
+  ]),
+  ...chain(EDGE_COLOR.optional, ["hk-savior", "minor-36"], true),
+  ...chain(EDGE_COLOR.optional, ["hk-debtor", "minor-36"], true),
+  ...chain(EDGE_COLOR.optional, ["minor-36", "little-triumphs"], true),
 
-  // Armored Hands -> Open Case -> Craft -> Case Open
-  {
-    id: "e-armored-open",
-    source: "armored-hands",
-    target: "open-case",
-    style: { stroke: "#666" },
-  },
-  {
-    id: "e-open-tg48",
-    source: "open-case",
-    target: "tg-48",
-    style: { stroke: "#666" },
-  },
-  {
-    id: "e-tg48-caseopen",
-    source: "tg-48",
-    target: "case-open",
-    style: { stroke: "#666" },
-  },
+  // Failing Savior drops you onto the Survivor path
+  ...chain(EDGE_COLOR.fallen, ["complete-all", "warn-btr"], true),
+  ...chain(EDGE_COLOR.fallen, ["btr-04", "warn-btr"], true),
+  ...chain(EDGE_COLOR.fallen, ["warn-btr", "sl-key-fail"], true),
 
-  // ==================== SPLIT: Work with Kerman ====================
-  {
-    id: "e-caseopen-dontwork",
-    source: "case-open",
-    target: "dont-work",
-    style: { stroke: "#3b82f6" },
-  },
-  {
-    id: "e-caseopen-worktogether",
-    source: "case-open",
-    target: "work-together",
-    style: { stroke: "#f59e0b" },
-  },
+  // Debtor
+  ...chain(EDGE_COLOR.debtor, [
+    "wt-shore",
+    "hk-debtor",
+    "intel-3-debtor",
+    "hand-2-major",
+    "u-turn",
+    "lk-access-debtor",
+    "talk-lk",
+    "topo",
+    "tg-24b",
+    "hash-drive",
+    "kill-30",
+    "amulet",
+    "place",
+    "lk-key",
+    "end-setup-debtor",
+    "fail-debtor",
+    "debtor-ending",
+  ]),
 
-  // ==================== SURVIVOR PATH (Don't work with Kerman) ====================
-  {
-    id: "e-dontwork-slshore",
-    source: "dont-work",
-    target: "sl-shore",
-    style: { stroke: "#3b82f6" },
-  },
-  {
-    id: "e-slshore-keyfail",
-    source: "sl-shore",
-    target: "sl-key-fail",
-    style: { stroke: "#3b82f6" },
-  },
-
-  // Cost branches (parallel)
-  {
-    id: "e-keyfail-300",
-    source: "sl-key-fail",
-    target: "sl-300",
-    style: { stroke: "#ef4444" },
-  },
-  {
-    id: "e-keyfail-500",
-    source: "sl-key-fail",
-    target: "sl-500",
-    style: { stroke: "#3b82f6" },
-  },
-
-  // 300M path (gave case to Prapor) -> direct to Note
-  {
-    id: "e-300-note",
-    source: "sl-300",
-    target: "sl-note",
-    style: { stroke: "#ef4444" },
-  },
-
-  // 500M path (kept case) -> longer task chain
-  {
-    id: "e-500-tg",
-    source: "sl-500",
-    target: "sl-tg",
-    style: { stroke: "#3b82f6" },
-  },
-  {
-    id: "e-tg-5",
-    source: "sl-tg",
-    target: "sl-5",
-    style: { stroke: "#3b82f6" },
-  },
-  {
-    id: "e-5-flash",
-    source: "sl-5",
-    target: "sl-flash",
-    style: { stroke: "#3b82f6" },
-  },
-  {
-    id: "e-flash-kill50",
-    source: "sl-flash",
-    target: "sl-kill-50",
-    style: { stroke: "#3b82f6" },
-  },
-  {
-    id: "e-kill50-kill4",
-    source: "sl-kill-50",
-    target: "sl-kill-4",
-    style: { stroke: "#3b82f6" },
-  },
-  {
-    id: "e-kill4-48",
-    source: "sl-kill-4",
-    target: "sl-48",
-    style: { stroke: "#3b82f6" },
-  },
-  {
-    id: "e-48-note",
-    source: "sl-48",
-    target: "sl-note",
-    style: { stroke: "#3b82f6" },
-  },
-
-  // Note -> Easy Way -> Ending sequence
-  {
-    id: "e-note-easy",
-    source: "sl-note",
-    target: "sl-easy",
-    style: { stroke: "#22c55e" },
-  },
-  {
-    id: "e-easy-endsetup",
-    source: "sl-easy",
-    target: "end-setup-survivor",
-    style: { stroke: "#22c55e" },
-  },
-  {
-    id: "e-endsetup-fail-survivor",
-    source: "end-setup-survivor",
-    target: "fail-survivor",
-    style: { stroke: "#22c55e" },
-  },
-  {
-    id: "e-fail-survivor-ending",
-    source: "fail-survivor",
-    target: "survivor-ending",
-    style: { stroke: "#22c55e" },
-  },
-
-  // ==================== WORK TOGETHER PATH ====================
-  {
-    id: "e-worktogether-search",
-    source: "work-together",
-    target: "wt-search",
-    style: { stroke: "#f59e0b" },
-  },
-  {
-    id: "e-search-keycard",
-    source: "wt-search",
-    target: "wt-keycard",
-    style: { stroke: "#f59e0b" },
-  },
-  {
-    id: "e-keycard-tg24",
-    source: "wt-keycard",
-    target: "tg-24",
-    style: { stroke: "#f59e0b" },
-  },
-  {
-    id: "e-tg24-paymech",
-    source: "tg-24",
-    target: "wt-pay-mech",
-    style: { stroke: "#f59e0b" },
-  },
-  {
-    id: "e-paymech-elekt",
-    source: "wt-pay-mech",
-    target: "wt-elekt",
-    style: { stroke: "#f59e0b" },
-  },
-  {
-    id: "e-elekt-activate",
-    source: "wt-elekt",
-    target: "wt-activate",
-    style: { stroke: "#f59e0b" },
-  },
-  {
-    id: "e-activate-tg50",
-    source: "wt-activate",
-    target: "tg-50",
-    style: { stroke: "#f59e0b" },
-  },
-  {
-    id: "e-tg50-wtshore",
-    source: "tg-50",
-    target: "wt-shore",
-    style: { stroke: "#f59e0b" },
-  },
-
-  // ==================== POST-SWIPE: 3 branches ====================
-  {
-    id: "e-wtshore-hksavior",
-    source: "wt-shore",
-    target: "hk-savior",
-    style: { stroke: "#22c55e" },
-  },
-  {
-    id: "e-wtshore-nkfallen",
-    source: "wt-shore",
-    target: "nk-fallen",
-    style: { stroke: "#ef4444" },
-  },
-  {
-    id: "e-wtshore-hkdebtor",
-    source: "wt-shore",
-    target: "hk-debtor",
-    style: { stroke: "#a78bfa" },
-  },
-
-  // ==================== SAVIOR PATH ====================
-  {
-    id: "e-hksavior-audio",
-    source: "hk-savior",
-    target: "audio-note",
-    style: { stroke: "#22c55e" },
-  },
-  {
-    id: "e-audio-complete",
-    source: "audio-note",
-    target: "complete-all",
-    style: { stroke: "#22c55e" },
-  },
-  {
-    id: "e-complete-tg48b",
-    source: "complete-all",
-    target: "tg-48b",
-    style: { stroke: "#22c55e" },
-  },
-  {
-    id: "e-tg48b-trusted",
-    source: "tg-48b",
-    target: "trusted",
-    style: { stroke: "#22c55e" },
-  },
-  {
-    id: "e-trusted-fence4",
-    source: "trusted",
-    target: "fence-4",
-    style: { stroke: "#22c55e" },
-  },
-
-  // PVP/PVE split
-  {
-    id: "e-fence4-pvp",
-    source: "fence-4",
-    target: "pvp",
-    style: { stroke: "#22c55e" },
-  },
-  {
-    id: "e-fence4-pve",
-    source: "fence-4",
-    target: "pve",
-    style: { stroke: "#22c55e" },
-  },
-  {
-    id: "e-pvp-coop",
-    source: "pvp",
-    target: "coop",
-    style: { stroke: "#22c55e" },
-  },
-  {
-    id: "e-pve-kill5",
-    source: "pve",
-    target: "kill-5-no-scav",
-    style: { stroke: "#22c55e" },
-  },
-  {
-    id: "e-kill5-btr",
-    source: "kill-5-no-scav",
-    target: "btr-04",
-    style: { stroke: "#22c55e" },
-  },
-  {
-    id: "e-coop-btr",
-    source: "coop",
-    target: "btr-04",
-    style: { stroke: "#22c55e" },
-  },
-
-  // Warning connection (dashed)
-  {
-    id: "e-complete-warn",
-    source: "complete-all",
-    target: "warn-btr",
-    style: { stroke: "#a78bfa", strokeDasharray: "5,5" },
-  },
-  {
-    id: "e-btr-warn",
-    source: "btr-04",
-    target: "warn-btr",
-    style: { stroke: "#a78bfa", strokeDasharray: "5,5" },
-  },
-  {
-    id: "e-warn-slshore",
-    source: "warn-btr",
-    target: "sl-shore",
-    style: { stroke: "#a78bfa", strokeDasharray: "5,5" },
-  },
-
-  // Continue Savior path
-  {
-    id: "e-btr-solar",
-    source: "btr-04",
-    target: "solar-savior",
-    style: { stroke: "#22c55e" },
-  },
-  {
-    id: "e-solar-build72",
-    source: "solar-savior",
-    target: "build-72-savior",
-    style: { stroke: "#22c55e" },
-  },
-  {
-    id: "e-build72-finalcraft",
-    source: "build-72-savior",
-    target: "final-craft-savior",
-    style: { stroke: "#22c55e" },
-  },
-
-  // Savior ending sequence
-  {
-    id: "e-finalcraft-endsetup-savior",
-    source: "final-craft-savior",
-    target: "end-setup-savior",
-    style: { stroke: "#22c55e" },
-  },
-  {
-    id: "e-endsetup-fail-savior",
-    source: "end-setup-savior",
-    target: "fail-savior",
-    style: { stroke: "#22c55e" },
-  },
-  {
-    id: "e-fail-savior-ending",
-    source: "fail-savior",
-    target: "savior-ending",
-    style: { stroke: "#22c55e" },
-  },
-
-  // ==================== FALLEN PATH ====================
-  {
-    id: "e-nkfallen-enough",
-    source: "nk-fallen",
-    target: "enough",
-    style: { stroke: "#ef4444" },
-  },
-  {
-    id: "e-enough-talkprapor",
-    source: "enough",
-    target: "talk-prapor",
-    style: { stroke: "#ef4444" },
-  },
-
-  // Conditional branches
-  {
-    id: "e-talkprapor-caseback",
-    source: "talk-prapor",
-    target: "case-back",
-    style: { stroke: "#ef4444" },
-  },
-  {
-    id: "e-talkprapor-nocaseback",
-    source: "talk-prapor",
-    target: "no-case-back",
-    style: { stroke: "#ef4444" },
-  },
-
-  // Case back path (shorter) -> Bio Case
-  {
-    id: "e-caseback-bio",
-    source: "case-back",
-    target: "bio-case",
-    style: { stroke: "#ef4444" },
-  },
-
-  // No case back path (longer)
-  {
-    id: "e-nocaseback-repair",
-    source: "no-case-back",
-    target: "repair-40",
-    style: { stroke: "#ef4444" },
-  },
-  {
-    id: "e-repair-secure",
-    source: "repair-40",
-    target: "secure-cont",
-    style: { stroke: "#ef4444" },
-  },
-  {
-    id: "e-secure-military",
-    source: "secure-cont",
-    target: "military-50",
-    style: { stroke: "#ef4444" },
-  },
-  {
-    id: "e-military-bio",
-    source: "military-50",
-    target: "bio-case",
-    style: { stroke: "#ef4444" },
-  },
-
-  // Convergence -> Bio Case onward
-  {
-    id: "e-bio-usd",
-    source: "bio-case",
-    target: "usd-1m",
-    style: { stroke: "#ef4444" },
-  },
-  {
-    id: "e-usd-willblow",
-    source: "usd-1m",
-    target: "will-blow",
-    style: { stroke: "#ef4444" },
-  },
-  {
-    id: "e-willblow-tg48c",
-    source: "will-blow",
-    target: "tg-48c",
-    style: { stroke: "#ef4444" },
-  },
-  {
-    id: "e-tg48c-hash",
-    source: "tg-48c",
-    target: "hash-usb",
-    style: { stroke: "#ef4444" },
-  },
-  {
-    id: "e-hash-solar-fallen",
-    source: "hash-usb",
-    target: "solar-fallen",
-    style: { stroke: "#ef4444" },
-  },
-  {
-    id: "e-solar-build72-fallen",
-    source: "solar-fallen",
-    target: "build-72-fallen",
-    style: { stroke: "#ef4444" },
-  },
-  {
-    id: "e-build72-finalcraft-fallen",
-    source: "build-72-fallen",
-    target: "final-craft-fallen",
-    style: { stroke: "#ef4444" },
-  },
-
-  // Fallen ending sequence
-  {
-    id: "e-finalcraft-endsetup-fallen",
-    source: "final-craft-fallen",
-    target: "end-setup-fallen",
-    style: { stroke: "#ef4444" },
-  },
-  {
-    id: "e-endsetup-fail-fallen",
-    source: "end-setup-fallen",
-    target: "fail-fallen",
-    style: { stroke: "#ef4444" },
-  },
-  {
-    id: "e-fail-fallen-ending",
-    source: "fail-fallen",
-    target: "fallen-ending",
-    style: { stroke: "#ef4444" },
-  },
-
-  // ==================== DEBTOR PATH ====================
-  {
-    id: "e-hkdebtor-hand2",
-    source: "hk-debtor",
-    target: "hand-2-major",
-    style: { stroke: "#a78bfa" },
-  },
-  {
-    id: "e-hand2-uturn",
-    source: "hand-2-major",
-    target: "u-turn",
-    style: { stroke: "#a78bfa" },
-  },
-  {
-    id: "e-uturn-talklk",
-    source: "u-turn",
-    target: "talk-lk",
-    style: { stroke: "#a78bfa" },
-  },
-  {
-    id: "e-talklk-topo",
-    source: "talk-lk",
-    target: "topo",
-    style: { stroke: "#a78bfa" },
-  },
-  {
-    id: "e-topo-tg24b",
-    source: "topo",
-    target: "tg-24b",
-    style: { stroke: "#a78bfa" },
-  },
-  {
-    id: "e-tg24b-hashdrive",
-    source: "tg-24b",
-    target: "hash-drive",
-    style: { stroke: "#a78bfa" },
-  },
-  {
-    id: "e-hashdrive-kill30",
-    source: "hash-drive",
-    target: "kill-30",
-    style: { stroke: "#a78bfa" },
-  },
-  {
-    id: "e-kill30-amulet",
-    source: "kill-30",
-    target: "amulet",
-    style: { stroke: "#a78bfa" },
-  },
-  {
-    id: "e-amulet-place",
-    source: "amulet",
-    target: "place",
-    style: { stroke: "#a78bfa" },
-  },
-  {
-    id: "e-place-lkkey",
-    source: "place",
-    target: "lk-key",
-    style: { stroke: "#a78bfa" },
-  },
-
-  // Debtor ending sequence
-  {
-    id: "e-lkkey-endsetup-debtor",
-    source: "lk-key",
-    target: "end-setup-debtor",
-    style: { stroke: "#a78bfa" },
-  },
-  {
-    id: "e-endsetup-fail-debtor",
-    source: "end-setup-debtor",
-    target: "fail-debtor",
-    style: { stroke: "#a78bfa" },
-  },
-  {
-    id: "e-fail-debtor-ending",
-    source: "fail-debtor",
-    target: "debtor-ending",
-    style: { stroke: "#a78bfa" },
-  },
+  // Fallen
+  ...chain(EDGE_COLOR.fallen, [
+    "wt-shore",
+    "nk-fallen",
+    "enough",
+    "talk-prapor",
+    "no-case-back",
+    "repair-40",
+    "secure-cont",
+    "military-50",
+    "bio-case",
+    "usd-1m",
+    "will-blow",
+    "tg-48c",
+    "hash-usb",
+    "solar-fallen",
+    "build-72-fallen",
+    "final-craft-fallen",
+    "end-setup-fallen",
+    "fail-fallen",
+    "fallen-ending",
+  ]),
+  ...chain(EDGE_COLOR.fallen, ["talk-prapor", "case-back", "bio-case"]),
 ];
 
 // ============================================================================
-// HELPER FUNCTIONS
+// ROUTES
 // ============================================================================
 
+export interface StorylineRoute {
+  nodes: StorylineNode[];
+  caseChoice: CaseChoice;
+}
+
 /**
- * Find the path from the start node to a target node using BFS
- * Updated to handle multiple parents and branching paths
+ * Shortest path from the start to a node, for one answer to "keep the case or
+ * give it to Prapor?". Steps that belong to the other answer are never used.
  */
-export function findPathToNode(
-  targetId: string,
-  nodes: Node[],
-  edges: Edge[]
-): Node[] {
-  // Build adjacency list (forward direction - from sources to targets)
-  const adjacencyList = new Map<string, string[]>();
-  for (const edge of edges) {
-    const existing = adjacencyList.get(edge.source) || [];
-    adjacencyList.set(edge.source, [...existing, edge.target]);
-  }
-
-  // BFS from title to find the shortest path to target
-  const nodeMap = new Map(nodes.map((n) => [n.id, n]));
-  const startNode = nodes.find((n) => n.id === "title");
-  if (!startNode) return [];
-
-  const queue: { id: string; path: string[] }[] = [
-    { id: "title", path: ["title"] },
-  ];
-  const visited = new Set<string>();
+function findPath(targetId: string, caseChoice: CaseChoice): StorylineNode[] {
+  const allowed = new Map(
+    initialNodes
+      .filter(
+        ({ data }) => !data.caseChoice || data.caseChoice === caseChoice
+      )
+      .map((node) => [node.id, node])
+  );
+  const queue: string[][] = [["title"]];
+  const visited = new Set(["title"]);
 
   while (queue.length > 0) {
-    const { id: current, path } = queue.shift()!;
+    const path = queue.shift()!;
+    const current = path[path.length - 1];
+    if (current === targetId) return path.map((id) => allowed.get(id)!);
 
-    if (visited.has(current)) continue;
-    visited.add(current);
-
-    if (current === targetId) {
-      // Found the target - convert path to nodes
-      return path
-        .map((id) => nodeMap.get(id))
-        .filter((n): n is Node => n !== undefined);
-    }
-
-    // Find all children of current node
-    const children = adjacencyList.get(current) || [];
-    for (const child of children) {
-      if (!visited.has(child)) {
-        queue.push({
-          id: child,
-          path: [...path, child],
-        });
-      }
+    for (const edge of initialEdges) {
+      if (edge.source !== current) continue;
+      if (visited.has(edge.target) || !allowed.has(edge.target)) continue;
+      visited.add(edge.target);
+      queue.push([...path, edge.target]);
     }
   }
 
-  // If no path found, return empty array
   return [];
 }
 
 /**
- * Get edge IDs that connect nodes in a path
+ * Route to a node. Falls back to the other case choice when the node only
+ * exists on that side, so check the returned `caseChoice`.
  */
-export function getPathEdgeIds(pathNodes: Node[], edges: Edge[]): Set<string> {
-  const pathNodeIds = new Set(pathNodes.map((n) => n.id));
-  const edgeIds = new Set<string>();
+export function getRoute(
+  targetId: string,
+  preferredChoice: CaseChoice = "keep"
+): StorylineRoute | null {
+  const otherChoice = preferredChoice === "keep" ? "give" : "keep";
 
-  for (const edge of edges) {
-    if (pathNodeIds.has(edge.source) && pathNodeIds.has(edge.target)) {
-      edgeIds.add(edge.id);
-    }
+  for (const caseChoice of [preferredChoice, otherChoice] as const) {
+    const nodes = findPath(targetId, caseChoice);
+    if (nodes.length > 0) return { nodes, caseChoice };
   }
 
-  return edgeIds;
+  return null;
+}
+
+/** Optional steps, achievements and warnings that branch off a route. */
+export function getRouteSideNotes(route: StorylineRoute): StorylineNode[] {
+  const reachedIds = new Set(route.nodes.map((node) => node.id));
+
+  return initialNodes.filter((node) => {
+    if (!node.data.isSideNote || reachedIds.has(node.id)) return false;
+    const isReached = initialEdges.some(
+      (edge) => edge.target === node.id && reachedIds.has(edge.source)
+    );
+    if (isReached) reachedIds.add(node.id);
+    return isReached;
+  });
+}
+
+/** Steps you actually do, leaving out "if the attempt fails" advice. */
+export function getRouteSteps(route: StorylineRoute): StorylineNode[] {
+  return route.nodes.filter((node) => !node.data.isContingency);
+}
+
+/**
+ * The step to do next: the first one after the furthest completed step, so
+ * players joining mid-story don't have to tick off everything before it.
+ */
+export function getNextStepId(
+  route: StorylineRoute,
+  completedNodes: Set<string>
+): string | null {
+  const steps = getRouteSteps(route);
+  const furthest = steps.map((s) => completedNodes.has(s.id)).lastIndexOf(true);
+  const next =
+    steps[furthest + 1] ?? steps.find((step) => !completedNodes.has(step.id));
+
+  return next?.id ?? null;
 }
 
 /**
@@ -1707,6 +1455,8 @@ export function getPathBreakdown(pathNodes: Node[]): PathBreakdown {
 
   const steps: PathStep[] = pathNodes.map((node) => {
     const data = node.data as Record<string, unknown>;
+    // "If the attempt fails" costs are not part of the route's price
+    const isContingency = Boolean(data.isContingency);
     const cost = (data.cost as number) || 0;
     const currency = data.currency as PathStep["currency"] | undefined;
     const isCraft = data.isCraft as boolean;
@@ -1717,7 +1467,7 @@ export function getPathBreakdown(pathNodes: Node[]): PathBreakdown {
     const timeGateHoursMax =
       (data.timeGateHoursMax as number) || timeGateHours;
 
-    if (cost > 0) {
+    if (cost > 0 && !isContingency) {
       // Use explicit currency when specified, otherwise detect from note
       if (currency === "usd") {
         totalCostUSD += cost;
@@ -1744,12 +1494,12 @@ export function getPathBreakdown(pathNodes: Node[]): PathBreakdown {
       }
     }
 
-    if (isCraft && craftHours) {
+    if (isCraft && craftHours && !isContingency) {
       totalCraftHours += craftHours;
       totalCraftHoursMax += craftHoursMax;
     }
 
-    if (isTimeGate && timeGateHours) {
+    if (isTimeGate && timeGateHours && !isContingency) {
       totalTimeGateHours += timeGateHours;
       totalTimeGateHoursMax += timeGateHoursMax;
     }
@@ -1767,6 +1517,7 @@ export function getPathBreakdown(pathNodes: Node[]): PathBreakdown {
       isTimeGate,
       timeGateHours,
       timeGateHoursMax,
+      isContingency,
     };
   });
 

@@ -1,32 +1,56 @@
+import { useMemo, useState } from "react";
 import { ReactFlowProvider } from "@xyflow/react";
+import { DEFAULT_GAME_MODE, type GameMode } from "@/utils/gameMode";
 import { EndingSelector } from "./EndingSelector";
 import { EndingFlowView } from "./EndingFlowView";
 import { StorylineMapView } from "./StorylineMapView";
+import { endingInfos } from "./endingData";
+import {
+  getRouteOptions,
+  type RouteOption,
+  type RouteSetup,
+} from "./routeComparison";
+import {
+  loadRouteSetup,
+  loadStorylineRoute,
+  saveRouteSetup,
+  saveStorylineRoute,
+} from "./storylineRouteStorage";
 
 type ViewMode = "selector" | "ending" | "fullMap";
 
 interface StorylineContainerProps {
   completedNodes: Set<string>;
-  currentNodeId?: string;
   onToggleNode: (id: string) => void;
   onBack?: () => void;
   viewMode?: ViewMode;
   selectedEndingId?: string | null;
+  gameMode?: GameMode;
   onViewChange?: (view: ViewMode, endingId?: string | null) => void;
 }
 
 export function StorylineContainer({
   completedNodes,
-  currentNodeId,
   onToggleNode,
   onBack,
   viewMode: externalViewMode,
   selectedEndingId: externalSelectedEndingId,
+  gameMode = DEFAULT_GAME_MODE,
   onViewChange,
 }: StorylineContainerProps) {
   // Use URL-controlled state if provided, otherwise fall back to internal state
   const viewMode = externalViewMode || "selector";
   const selectedEndingId = externalSelectedEndingId || null;
+  const [routeSetup, setRouteSetup] = useState(loadRouteSetup);
+  const routeOptions = useMemo(
+    () => getRouteOptions(routeSetup, gameMode),
+    [routeSetup, gameMode]
+  );
+
+  const handleRouteSetupChange = (setup: RouteSetup) => {
+    setRouteSetup(setup);
+    saveRouteSetup(setup);
+  };
 
   const handleSelectEnding = (endingId: string) => {
     if (onViewChange) {
@@ -38,6 +62,26 @@ export function StorylineContainer({
     if (onViewChange) {
       onViewChange("fullMap");
     }
+  };
+
+  // Keep following the ending the player was just reading about
+  const handleTraceEndingOnMap = () => {
+    const ending = endingInfos.find((info) => info.id === selectedEndingId);
+    if (ending) {
+      saveStorylineRoute({
+        ...loadStorylineRoute(),
+        targetId: ending.endingNodeIds[0],
+      });
+    }
+    handleViewFullMap();
+  };
+
+  const handleShowRoute = (option: RouteOption) => {
+    saveStorylineRoute({
+      targetId: option.ending.endingNodeIds[0],
+      caseChoice: option.caseChoice,
+    });
+    handleViewFullMap();
   };
 
   const handleBackToSelector = () => {
@@ -58,6 +102,11 @@ export function StorylineContainer({
     return (
       <div className="h-full min-h-0 w-full">
         <EndingSelector
+          gameMode={gameMode}
+          routeOptions={routeOptions}
+          routeSetup={routeSetup}
+          onRouteSetupChange={handleRouteSetupChange}
+          onShowRoute={handleShowRoute}
           onSelectEnding={handleSelectEnding}
           onViewFullMap={handleViewFullMap}
         />
@@ -73,7 +122,7 @@ export function StorylineContainer({
             endingId={selectedEndingId}
             onBack={handleBackToSelector}
             onNavigateToEnding={handleSelectEnding}
-            onNavigateToFullMap={handleViewFullMap}
+            onNavigateToFullMap={handleTraceEndingOnMap}
           />
         </ReactFlowProvider>
       </div>
@@ -85,10 +134,11 @@ export function StorylineContainer({
       <ReactFlowProvider>
         <StorylineMapView
           completedNodes={completedNodes}
-          currentNodeId={currentNodeId}
           onToggleNode={onToggleNode}
+          routeOptions={routeOptions}
           onBack={handleBackFromFullMap}
           onNavigateToEnding={handleSelectEnding}
+          onCompareEndings={handleBackToSelector}
         />
       </ReactFlowProvider>
     </div>

@@ -1,17 +1,17 @@
-import { useCallback, useMemo, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ReactFlow,
   MiniMap,
   Controls,
   Background,
   useNodesState,
-  useEdgesState,
   BackgroundVariant,
+  MarkerType,
   Panel,
   useReactFlow,
   getNodesBounds,
 } from "@xyflow/react";
-import type { Node } from "@xyflow/react";
+import type { Edge, Node } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { toPng } from "html-to-image";
 
@@ -21,25 +21,23 @@ import DecisionNode from "./DecisionNode";
 import EndingNode from "./EndingNode";
 import AchievementNode from "./AchievementNode";
 import UnknownZone from "./UnknownZone";
-import { CostPanel } from "./CostPanel";
-import { EndingBreakdownPanel } from "./EndingBreakdownPanel";
-import { StorylineViewSwitcher } from "./StorylineViewSwitcher";
+import { RoutePanel } from "./RoutePanel";
+import { endingInfos } from "./endingData";
+import type { RouteOption } from "./routeComparison";
 import {
-  initialNodes,
+  STORYLINE_NODE_WIDTH,
+  getNextStepId,
+  getRoute,
+  getRouteSideNotes,
   initialEdges,
-  findPathToNode,
-  getPathBreakdown,
-  getPathEdgeIds,
+  initialNodes,
+  type CaseChoice,
 } from "./storylineMapData";
-import { resolveTimingData } from "./timing";
 import {
-  Map,
-  ArrowLeft,
-  AlertTriangle,
-  Download,
-  ExternalLink,
-  Copy,
-} from "lucide-react";
+  loadStorylineRoute,
+  saveStorylineRoute,
+} from "./storylineRouteStorage";
+import { Copy, Download, Maximize } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const nodeTypes = {
@@ -53,10 +51,11 @@ const nodeTypes = {
 
 interface StorylineMapViewProps {
   completedNodes: Set<string>;
-  currentNodeId?: string;
   onToggleNode: (id: string) => void;
+  routeOptions?: RouteOption[];
   onBack?: () => void;
   onNavigateToEnding?: (endingId: string) => void;
+  onCompareEndings?: () => void;
 }
 
 // Image export settings
@@ -171,292 +170,327 @@ function formatNodePositionsForPaste(nodes: Node[]): string {
   ].join("\n");
 }
 
+// Zoom that keeps card text comfortable to read
+const READING_ZOOM = 0.9;
+const OPENING_ZOOM = 0.75;
+const DEFAULT_ROUTE_COLOR = "#3b82f6";
+
+function getAnimationDuration(): number {
+  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    ? 0
+    : 500;
+}
+
 export function StorylineMapView({
   completedNodes,
-  currentNodeId,
   onToggleNode,
+  routeOptions = [],
   onBack,
   onNavigateToEnding,
+  onCompareEndings,
 }: StorylineMapViewProps): JSX.Element {
-  // Track selected node for path highlighting and breakdown view
-  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-  // Start with node positions unlocked by default
-  const [nodesLocked, setNodesLocked] = useState(false);
-
-  const [isExportingPositions, setIsExportingPositions] = useState(false);
+  const { fitView, getInternalNode, getZoom, setCenter, setViewport } =
+    useReactFlow();
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const [savedRoute, setSavedRoute] = useState(loadStorylineRoute);
+  const [focusedNodeId, setFocusedNodeId] = useState<string | null>(null);
+  const [nodesLocked, setNodesLocked] = useState(true);
   const [didCopyPositions, setDidCopyPositions] = useState(false);
+  const [nodes, , onNodesChange] = useNodesState(initialNodes);
 
-  // Compute path to selected node
-  const { pathNodeIds, pathEdgeIds } = useMemo(() => {
-    if (!selectedNodeId)
-      return { pathNodeIds: new Set<string>(), pathEdgeIds: new Set<string>() };
-    const pathNodes = findPathToNode(
-      selectedNodeId,
-      initialNodes,
-      initialEdges
+  useEffect(() => saveStorylineRoute(savedRoute), [savedRoute]);
+
+  const { targetId } = savedRoute;
+  const caseChoice: CaseChoice =
+    savedRoute.caseChoice ??
+    (completedNodes.has("give-prapor-0") ? "give" : "keep");
+
+  const route = useMemo(
+    () => (targetId ? getRoute(targetId, caseChoice) : null),
+    [targetId, caseChoice]
+  );
+  const nextStepId = useMemo(
+    () => (route ? getNextStepId(route, completedNodes) : null),
+    [route, completedNodes]
+  );
+  const { routeNodeIds, routeEdgeIds } = useMemo(() => {
+    const ids = route?.nodes.map((node) => node.id) ?? [];
+    const sideIds = new Set(
+      route ? getRouteSideNotes(route).map((node) => node.id) : []
     );
-    return {
-      pathNodeIds: new Set(pathNodes.map((n) => n.id)),
-      pathEdgeIds: getPathEdgeIds(pathNodes, initialEdges),
-    };
-  }, [selectedNodeId]);
+    const nodeIds = new Set([...ids, ...sideIds]);
+    const steps = new Set(ids.slice(1).map((id, i) => `${ids[i]}>${id}`));
 
-  // Initialize nodes with completion status from props
-  const initialNodesWithState = useMemo(() => {
-    return initialNodes.map((node) => {
-      const waitTimeInfo = resolveTimingData(
-        node.data as Record<string, unknown>
-      );
-      return {
+    return {
+      routeNodeIds: nodeIds,
+      routeEdgeIds: new Set(
+        initialEdges
+          .filter(
+            ({ source, target }) =>
+              steps.has(`${source}>${target}`) ||
+              (nodeIds.has(source) && sideIds.has(target))
+          )
+          .map((edge) => edge.id)
+      ),
+    };
+  }, [route]);
+  const routeColor =
+    endingInfos.find((ending) => ending.endingNodeIds.includes(targetId ?? ""))
+      ?.color ?? DEFAULT_ROUTE_COLOR;
+
+  const displayNodes = useMemo(
+    () =>
+      nodes.map((node) => ({
         ...node,
+        className:
+          route && !routeNodeIds.has(node.id)
+            ? "opacity-15 transition-opacity"
+            : "transition-opacity",
+        style:
+          node.id === focusedNodeId
+            ? { outline: `3px solid ${routeColor}`, outlineOffset: 4 }
+            : undefined,
         data: {
           ...node.data,
           isCompleted: completedNodes.has(node.id),
-          isCurrentStep: node.id === currentNodeId,
-          isSelected: node.id === selectedNodeId,
-          isOnPath: pathNodeIds.has(node.id),
-          ...waitTimeInfo,
+          isCurrentStep: node.id === nextStepId,
+          isSelected: node.id === targetId,
         },
-      };
-    });
-  }, [completedNodes, currentNodeId, selectedNodeId, pathNodeIds]);
+      })),
+    [
+      nodes,
+      route,
+      routeNodeIds,
+      routeColor,
+      completedNodes,
+      nextStepId,
+      targetId,
+      focusedNodeId,
+    ]
+  );
 
-  const [nodes, setNodes, onNodesChange] = useNodesState(initialNodesWithState);
-  const [edges, , onEdgesChange] = useEdgesState(initialEdges);
+  const displayEdges = useMemo<Edge[]>(
+    () =>
+      initialEdges.map((edge) => {
+        const isOnRoute = routeEdgeIds.has(edge.id);
+        const isSideEdge = Boolean(edge.style?.strokeDasharray);
+        const color =
+          isOnRoute && !isSideEdge ? routeColor : edge.style?.stroke;
 
-  const handleExportPositions = useCallback(async () => {
-    setIsExportingPositions(true);
-    setDidCopyPositions(false);
+        return {
+          ...edge,
+          type: "smoothstep",
+          animated: isOnRoute && edge.target === nextStepId,
+          zIndex: isOnRoute ? 1 : 0,
+          // Arrowheads scale with the line, so thick lines get a smaller one
+          markerEnd: {
+            type: MarkerType.ArrowClosed,
+            color,
+            width: isOnRoute && !isSideEdge ? 9 : 14,
+            height: isOnRoute && !isSideEdge ? 9 : 14,
+          },
+          style: {
+            ...edge.style,
+            stroke: color,
+            strokeWidth: isOnRoute && !isSideEdge ? 4 : 2,
+            opacity: route && !isOnRoute ? 0.12 : 1,
+          },
+        };
+      }),
+    [route, routeEdgeIds, routeColor, nextStepId]
+  );
 
-    try {
-      const text = formatNodePositionsForPaste(nodes);
-      const didCopy = await copyTextToClipboard(text);
-      if (!didCopy) console.log(text);
-      setDidCopyPositions(didCopy);
-      if (didCopy) setTimeout(() => setDidCopyPositions(false), 1500);
-    } finally {
-      setIsExportingPositions(false);
+  const focusNode = useCallback(
+    (nodeId: string, duration = getAnimationDuration()) => {
+      const node = getInternalNode(nodeId);
+      if (!node) return;
+      setFocusedNodeId(nodeId);
+      setCenter(
+        node.position.x + STORYLINE_NODE_WIDTH / 2,
+        node.position.y + (node.measured.height ?? 100) / 2,
+        { zoom: Math.max(getZoom(), READING_ZOOM), duration }
+      );
+    },
+    [getInternalNode, getZoom, setCenter]
+  );
+
+  const showWholeMap = useCallback(() => {
+    void fitView({ padding: 0.03, duration: getAnimationDuration() });
+  }, [fitView]);
+
+  // Open on the next step of the saved route, or at the start of the story.
+  // Fitting the whole map would make the text too small to read.
+  const handleInit = useCallback(() => {
+    if (route) {
+      focusNode(nextStepId ?? route.nodes[0].id, 0);
+      return;
     }
-  }, [nodes]);
-
-  // Update nodes when completedNodes or selectedNodeId changes
-  useEffect(() => {
-    setNodes((nds) =>
-      nds.map((n) => ({
-        ...n,
-        data: {
-          ...n.data,
-          isCompleted: completedNodes.has(n.id),
-          isCurrentStep: n.id === currentNodeId,
-          isSelected: n.id === selectedNodeId,
-          isOnPath: pathNodeIds.has(n.id),
-        },
-      }))
-    );
-  }, [completedNodes, currentNodeId, selectedNodeId, pathNodeIds, setNodes]);
-
-  // Update edges to animate completed paths and highlight selected path
-  const styledEdges = useMemo(() => {
-    return edges.map((edge) => {
-      const sourceCompleted = completedNodes.has(edge.source);
-      const targetCompleted = completedNodes.has(edge.target);
-      const isOnPath = pathEdgeIds.has(edge.id);
-      return {
-        ...edge,
-        animated: sourceCompleted && targetCompleted,
-        style: {
-          ...edge.style,
-          strokeWidth: isOnPath ? 4 : 2,
-          opacity: selectedNodeId && !isOnPath ? 0.2 : 1,
-        },
-      };
+    const width = canvasRef.current?.clientWidth ?? 0;
+    const start = initialNodes[0].position.x + STORYLINE_NODE_WIDTH / 2;
+    void setViewport({
+      x: width / 2 - start * OPENING_ZOOM,
+      y: 32,
+      zoom: OPENING_ZOOM,
     });
-  }, [edges, completedNodes, pathEdgeIds, selectedNodeId]);
+  }, [focusNode, nextStepId, route, setViewport]);
 
-  const onNodeClick = useCallback((_: React.MouseEvent, node: Node) => {
-    // Toggle path selection for any node (always allowed)
-    setSelectedNodeId((prev) => (prev === node.id ? null : node.id));
-  }, []);
+  const handleSelectTarget = useCallback(
+    (nodeId: string | null, choice?: CaseChoice) => {
+      setSavedRoute((previous) => ({
+        targetId: nodeId,
+        caseChoice: choice ?? previous.caseChoice,
+      }));
+      const nextRoute = nodeId ? getRoute(nodeId, choice ?? caseChoice) : null;
+      if (!nextRoute) {
+        setFocusedNodeId(null);
+        return;
+      }
+      focusNode(
+        getNextStepId(nextRoute, completedNodes) ?? nextRoute.nodes[0].id
+      );
+    },
+    [caseChoice, completedNodes, focusNode]
+  );
 
-  // Double-click to toggle completion
+  // Clicking a card on the current route points it out in the checklist.
+  // Clicking any other card shows the route to that card.
+  const onNodeClick = useCallback(
+    (_: React.MouseEvent, node: Node) => {
+      setFocusedNodeId(node.id);
+      if (!routeNodeIds.has(node.id)) {
+        setSavedRoute((previous) => ({ ...previous, targetId: node.id }));
+      }
+    },
+    [routeNodeIds]
+  );
+
   const onNodeDoubleClick = useCallback(
     (_: React.MouseEvent, node: Node) => {
-      if (node.type === "story" || node.type === "craft") {
-        onToggleNode(node.id);
-      }
+      if (!node.data.isContingency) onToggleNode(node.id);
     },
     [onToggleNode]
   );
 
-  // Compute path breakdown for selected node
-  const selectedNodeBreakdown = useMemo(() => {
-    if (!selectedNodeId) return null;
-    const pathNodes = findPathToNode(
-      selectedNodeId,
-      initialNodes,
-      initialEdges
-    );
-    return getPathBreakdown(pathNodes);
-  }, [selectedNodeId]);
+  const handleExportPositions = useCallback(async () => {
+    const text = formatNodePositionsForPaste(nodes);
+    const didCopy = await copyTextToClipboard(text);
+    if (!didCopy) {
+      console.log(text);
+      return;
+    }
+    setDidCopyPositions(true);
+    setTimeout(() => setDidCopyPositions(false), 1500);
+  }, [nodes]);
 
   return (
-    <div className="h-full min-h-0 w-full relative overflow-hidden">
-      <ReactFlow
-        nodes={nodes}
-        edges={styledEdges}
-        onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
-        onNodeClick={onNodeClick}
-        onNodeDoubleClick={onNodeDoubleClick}
-        nodeTypes={nodeTypes}
-        fitView
-        panOnScroll
-        selectionOnDrag={!nodesLocked}
-        panOnDrag
-        zoomOnScroll
-        minZoom={0.2}
-        maxZoom={2}
-        nodesDraggable={!nodesLocked}
-        nodesConnectable={!nodesLocked}
-        elementsSelectable={!nodesLocked}
-        className="bg-background"
-      >
-        <Controls
-          className="!bg-card !border-border !shadow-lg [&>button]:!bg-card [&>button]:!border-border [&>button]:!text-foreground hover:[&>button]:!bg-muted"
-          showInteractive
-          onInteractiveChange={(interactive) => setNodesLocked(!interactive)}
-        />
-        <MiniMap
-          className="!bg-card !border-border"
-          nodeColor={(node) => {
-            const data = node.data as Record<string, unknown>;
-            const hasCost = (data.cost as number) > 0;
-            const isCraft = data.isCraft as boolean;
-            const isTimeGate = data.isTimeGate as boolean;
-            if (data.isCurrentStep) return "#f59e0b"; // amber
-            if (data.isCompleted) return "#22c55e"; // green
-            if (node.type === "decision") return "#eab308";
-            if (node.type === "ending") return "#ef4444";
-            if (hasCost && isTimeGate) return "#f97316"; // orange (cost + wait)
-            if (hasCost) return "#eab308"; // yellow (cost only)
-            if (isCraft) return "#22d3ee"; // cyan (craft)
-            if (isTimeGate) return "#fb7185"; // rose (time-gate wait)
-            return "#444";
-          }}
-          maskColor="rgba(0, 0, 0, 0.8)"
-        />
-        <Background
-          variant={BackgroundVariant.Dots}
-          gap={20}
-          size={1}
-          className="!bg-background"
-          color="hsl(var(--muted-foreground) / 0.2)"
-        />
-        <Panel position="top-left" className="!m-4">
-          <div className="rounded-lg border bg-card p-4 shadow-lg max-w-sm">
-            <div className="flex items-center gap-3 mb-2">
-              {onBack && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={onBack}
-                  className="h-8 w-8"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                </Button>
-              )}
-              <Map className="h-6 w-6 text-primary" />
-              <h1 className="font-bold text-lg">Tarkov Storyline Map</h1>
-            </div>
-            <div className="mb-2 flex gap-2">
-              <DownloadButton />
+    <div className="flex h-full min-h-0 w-full flex-col overflow-hidden md:flex-row">
+      <RoutePanel
+        route={route}
+        targetId={targetId}
+        caseChoice={caseChoice}
+        nextStepId={nextStepId}
+        focusedNodeId={focusedNodeId}
+        completedNodes={completedNodes}
+        routeOptions={routeOptions}
+        onSelectTarget={handleSelectTarget}
+        onSelectCaseChoice={(choice) =>
+          setSavedRoute((previous) => ({ ...previous, caseChoice: choice }))
+        }
+        onFocusNode={focusNode}
+        onToggleNode={onToggleNode}
+        onBack={onBack}
+        onCompareEndings={onCompareEndings}
+        onOpenEnding={onNavigateToEnding}
+        footer={
+          <div className="flex flex-wrap gap-2">
+            <DownloadButton />
+            {!nodesLocked && (
               <Button
                 variant="outline"
                 size="sm"
                 onClick={handleExportPositions}
-                disabled={isExportingPositions}
                 className="gap-2"
               >
                 <Copy className="h-4 w-4" />
-                {isExportingPositions
-                  ? "Exporting..."
-                  : didCopyPositions
-                  ? "Copied!"
-                  : "Export positions"}
+                {didCopyPositions ? "Copied!" : "Export positions"}
               </Button>
-            </div>
-            {onNavigateToEnding && (
-              <div className="mb-3">
-                <StorylineViewSwitcher
-                  currentViewId="full-map"
-                  onSelectEnding={onNavigateToEnding}
-                  onSelectFullMap={() => {}}
-                />
-              </div>
             )}
-            <div className="mb-2">
-              <a
-                href="https://x.com/Callsign_Smokey"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-primary/20 bg-primary/5 hover:bg-primary/10 hover:border-primary/30 hover:shadow-md transition-all duration-200 hover:scale-105 text-xs"
-              >
-                <svg
-                  className="w-3 h-3 text-primary"
-                  fill="currentColor"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                </svg>
-                <span className="font-medium text-primary group-hover:text-primary/90">
-                  @Callsign_Smokey
-                </span>
-                <span className="text-muted-foreground group-hover:text-muted-foreground/80">
-                  • Storyline Data
-                </span>
-                <ExternalLink className="w-2.5 h-2.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
-              </a>
-            </div>
-            {/* WIP Warning */}
-            <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-2">
-              <div className="flex items-start gap-2">
-                <AlertTriangle className="h-4 w-4 text-amber-500 flex-shrink-0 mt-0.5" />
-                <p className="text-xs text-amber-700 dark:text-amber-300/80">
-                  <span className="font-semibold">Work in Progress:</span> Map
-                  data may be incomplete as the 1.0 storyline is still being
-                  documented.
-                </p>
-              </div>
-            </div>
           </div>
-        </Panel>
-        <CostPanel nodes={nodes} />
-        {selectedNodeId && selectedNodeBreakdown && (
-          <EndingBreakdownPanel
-            endingLabel={
-              ((
-                nodes.find((n) => n.id === selectedNodeId)?.data as Record<
-                  string,
-                  unknown
-                >
-              )?.label as string) || selectedNodeId
-            }
-            breakdown={selectedNodeBreakdown}
-            onClose={() => setSelectedNodeId(null)}
+        }
+      />
+      <div ref={canvasRef} className="relative min-h-0 min-w-0 flex-1">
+        <ReactFlow
+          nodes={displayNodes}
+          edges={displayEdges}
+          onNodesChange={onNodesChange}
+          onNodeClick={onNodeClick}
+          onNodeDoubleClick={onNodeDoubleClick}
+          onInit={handleInit}
+          nodeTypes={nodeTypes}
+          panOnScroll
+          selectionOnDrag={!nodesLocked}
+          panOnDrag
+          zoomOnDoubleClick={false}
+          minZoom={0.1}
+          maxZoom={2}
+          nodesDraggable={!nodesLocked}
+          nodesConnectable={false}
+          elementsSelectable={!nodesLocked}
+          className="bg-background"
+        >
+          <Controls
+            className="!bg-card !border-border !shadow-lg [&>button]:!bg-card [&>button]:!border-border [&>button]:!text-foreground hover:[&>button]:!bg-muted"
+            showFitView={false}
+            showInteractive
+            onInteractiveChange={(interactive) => setNodesLocked(!interactive)}
           />
-        )}
-        {/* Controls hint pill at bottom */}
-        <Panel position="bottom-center" className="!mb-4">
-          <div className="px-4 py-2 rounded-full bg-card/70 backdrop-blur-sm border border-border/50 shadow-lg">
-            <p className="text-xs text-muted-foreground">
+          <MiniMap
+            pannable
+            zoomable
+            className="!bg-card !border-border max-md:!hidden"
+            nodeColor={(node) => {
+              if (route && !routeNodeIds.has(node.id)) return "#2a2a2a";
+              if (node.data.isCurrentStep) return "#f59e0b";
+              if (node.data.isCompleted) return "#22c55e";
+              if (route) return routeColor;
+              if (node.type === "decision") return "#eab308";
+              if (node.type === "ending") return "#ef4444";
+              if (node.data.isTimeGate) return "#fb7185";
+              if (node.data.isCraft) return "#22d3ee";
+              return "#666";
+            }}
+            maskColor="rgba(0, 0, 0, 0.6)"
+          />
+          <Background
+            variant={BackgroundVariant.Dots}
+            gap={20}
+            size={1}
+            className="!bg-background"
+            color="hsl(var(--muted-foreground) / 0.2)"
+          />
+          <Panel position="top-right" className="!m-3">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={showWholeMap}
+              className="gap-2 bg-card shadow-lg"
+            >
+              <Maximize className="h-4 w-4" />
+              Whole map
+            </Button>
+          </Panel>
+          <Panel
+            position="bottom-center"
+            className="pointer-events-none !mb-4 max-lg:!hidden"
+          >
+            <p className="rounded-full border border-border/50 bg-card/80 px-4 py-2 text-xs text-muted-foreground shadow-lg">
               {nodesLocked
-                ? "Nodes locked • Click to inspect • Ctrl+scroll to zoom"
-                : "Nodes unlocked • Drag to reposition • Ctrl+scroll to zoom"}
+                ? "Scroll or drag to move • Ctrl+scroll to zoom • Double-click a card to mark it done"
+                : "Cards unlocked • Drag to reposition"}
             </p>
-          </div>
-        </Panel>
-      </ReactFlow>
+          </Panel>
+        </ReactFlow>
+      </div>
     </div>
   );
 }

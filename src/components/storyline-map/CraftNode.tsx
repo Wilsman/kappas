@@ -25,8 +25,6 @@ function CraftNode({ data }: { data: CraftNodeData }) {
   const hasCost = data.cost !== undefined && data.cost > 0;
   const isTimeGate = data.isTimeGate;
   const isCraft = data.isCraft;
-  const hasWaitTime = isTimeGate || isCraft;
-  const hasCostOrTime = hasCost || hasWaitTime;
   const craftDuration = formatDurationRange(
     data.craftHours,
     data.craftHoursMax,
@@ -41,7 +39,7 @@ function CraftNode({ data }: { data: CraftNodeData }) {
   return (
     <div
       className={cn(
-        "min-w-[200px] max-w-[260px] rounded-lg border-2 bg-card p-3 shadow-lg transition-all",
+        "w-[220px] rounded-lg border-2 bg-card p-3 shadow-lg transition-all",
         // Completed state takes priority
         data.isCompleted && "border-green-500 bg-green-500/10",
         // Current step
@@ -50,9 +48,9 @@ function CraftNode({ data }: { data: CraftNodeData }) {
         // Craft styling (when not completed/current) - cyan/blue with stronger emphasis
         !data.isCompleted &&
           !data.isCurrentStep &&
-          "border-cyan-400 bg-cyan-500/10 shadow-cyan-400/20",
-        // Has cost or time gate
-        hasCostOrTime && "min-w-[220px]",
+          (isTimeGate
+            ? "border-rose-400/70 bg-rose-500/10"
+            : "border-cyan-400 bg-cyan-500/10 shadow-cyan-400/20"),
         // Irreversible decision
         data.isIrreversible && "border-orange-400/70 bg-orange-400/5"
       )}
@@ -61,7 +59,11 @@ function CraftNode({ data }: { data: CraftNodeData }) {
 
       {/* Craft icon indicator */}
       <div className="flex items-center gap-2 mb-2">
-        <Hammer className="h-4 w-4 text-cyan-500" />
+        {isTimeGate ? (
+          <Clock className="h-4 w-4 flex-none text-rose-500" />
+        ) : (
+          <Hammer className="h-4 w-4 flex-none text-cyan-500" />
+        )}
         <h3
           className={cn(
             "font-semibold text-sm leading-tight",
@@ -69,7 +71,9 @@ function CraftNode({ data }: { data: CraftNodeData }) {
             data.isCurrentStep && "text-amber-700 dark:text-amber-300",
             !data.isCompleted &&
               !data.isCurrentStep &&
-              "text-cyan-700 dark:text-cyan-300"
+              (isTimeGate
+                ? "text-rose-700 dark:text-rose-300"
+                : "text-cyan-700 dark:text-cyan-300")
           )}
         >
           {data.label}

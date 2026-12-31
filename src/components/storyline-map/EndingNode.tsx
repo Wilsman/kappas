@@ -15,7 +15,7 @@ export interface EndingNodeData {
 const endingColors: Record<EndingType, string> = {
   survivor: "#22c55e", // Survivor (green)
   savior: "#f59e0b", // Savior (orange/amber)
-  fallen: "#6b7280", // Fallen (gray)
+  fallen: "#ef4444", // Fallen (red)
   debtor: "#a78bfa", // Debtor (purple)
 };
 
@@ -38,7 +38,7 @@ function EndingNode({ data }: { data: EndingNodeData }) {
   return (
     <div
       className={cn(
-        "min-w-[180px] max-w-[240px] rounded-lg border-2 bg-card p-3 shadow-lg cursor-pointer transition-all hover:scale-105",
+        "w-[220px] rounded-lg border-2 bg-card p-3 shadow-lg cursor-pointer transition-all hover:scale-105",
         data.isSelected && "ring-4 ring-offset-2 ring-offset-background",
         data.isUndetermined && "border-dashed"
       )}

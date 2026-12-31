@@ -7,17 +7,22 @@ export interface DecisionNodeData {
   description?: string;
   isIrreversible?: boolean;
   isUndetermined?: boolean;
+  isCompleted?: boolean;
+  isCurrentStep?: boolean;
 }
 
 function DecisionNode({ data }: { data: DecisionNodeData }) {
   return (
     <div
       className={cn(
-        "min-w-[180px] max-w-[240px] rounded-lg border-2 p-3 shadow-lg",
+        "w-[220px] rounded-lg border-2 p-3 shadow-lg",
         data.isUndetermined
           ? "border-purple-500/60 border-dashed bg-purple-500/10"
           : "border-yellow-500 bg-yellow-500/10",
-        data.isIrreversible && !data.isUndetermined && "border-dashed"
+        data.isIrreversible && !data.isUndetermined && "border-dashed",
+        data.isCompleted && "border-solid border-green-500 bg-green-500/10",
+        data.isCurrentStep &&
+          "border-amber-500 bg-amber-500/10 ring-2 ring-amber-500/50"
       )}
     >
       <Handle
@@ -30,6 +35,7 @@ function DecisionNode({ data }: { data: DecisionNodeData }) {
       <div className="space-y-1.5 text-center">
         <div className="text-lg text-yellow-500">⟨⟩</div>
         <span className="font-semibold text-sm text-yellow-600 dark:text-yellow-400">
+          {data.isCompleted && <span className="text-green-500">✓ </span>}
           {data.label}
         </span>
         {data.description && (

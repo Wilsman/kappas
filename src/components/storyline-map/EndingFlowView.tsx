@@ -29,6 +29,7 @@ import { StorylineViewSwitcher } from "./StorylineViewSwitcher";
 import {
   endingInfos,
   getEndingPathData,
+  formatRange,
   formatRoubles,
   formatUSD,
   formatHours,
@@ -40,6 +41,14 @@ const nodeTypes = {
   decision: DecisionNode,
   ending: EndingNode,
   achievement: AchievementNode,
+};
+
+// Open on the start of the route. Fitting all of it makes the text unreadable.
+const openingView = {
+  nodes: ["title", "recover", "keep-self", "give-prapor-0"].map((id) => ({
+    id,
+  })),
+  maxZoom: 0.9,
 };
 
 interface EndingFlowViewProps {
@@ -57,7 +66,7 @@ export function EndingFlowView({
 }: EndingFlowViewProps) {
   const [nodesLocked, setNodesLocked] = useState(false);
   const endingInfo = endingInfos.find((e) => e.id === endingId);
-  const { nodes, edges, breakdown } = useMemo(
+  const { nodes, edges } = useMemo(
     () => getEndingPathData(endingId),
     [endingId]
   );
@@ -86,12 +95,12 @@ export function EndingFlowView({
         onEdgesChange={onEdgesChange}
         nodeTypes={nodeTypes}
         fitView
-        fitViewOptions={{ padding: 0.08 }}
+        fitViewOptions={openingView}
         panOnScroll
         panOnDrag
         zoomOnScroll
         selectionOnDrag={!nodesLocked}
-        minZoom={0.3}
+        minZoom={0.1}
         maxZoom={2}
         nodesDraggable={!nodesLocked}
         nodesConnectable={!nodesLocked}
@@ -158,18 +167,22 @@ export function EndingFlowView({
 
             {/* Stats */}
             <div className="grid grid-cols-2 gap-2 mb-4">
-              {breakdown.totalCraftHours > 0 && (
+              {endingInfo.stats.max.craftHours > 0 && (
                 <div className="flex items-center gap-2 rounded-md bg-muted/50 px-2 py-1.5">
                   <Wrench className="h-4 w-4 text-cyan-500" />
                   <div>
                     <p className="text-[10px] text-muted-foreground">Crafts</p>
                     <p className="text-sm font-semibold">
-                      {formatHours(breakdown.totalCraftHours)}
+                      {formatRange(
+                  endingInfo.stats.min.craftHours,
+                  endingInfo.stats.max.craftHours,
+                  formatHours
+                )}
                     </p>
                   </div>
                 </div>
               )}
-              {breakdown.totalTimeGateHours > 0 && (
+              {endingInfo.stats.max.timeGateHours > 0 && (
                 <div className="flex items-center gap-2 rounded-md bg-muted/50 px-2 py-1.5">
                   <Hourglass className="h-4 w-4 text-rose-500" />
                   <div>
@@ -177,40 +190,52 @@ export function EndingFlowView({
                       Time Gates
                     </p>
                     <p className="text-sm font-semibold">
-                      {formatHours(breakdown.totalTimeGateHours)}
+                      {formatRange(
+                  endingInfo.stats.min.timeGateHours,
+                  endingInfo.stats.max.timeGateHours,
+                  formatHours
+                )}
                     </p>
                   </div>
                 </div>
               )}
-              {breakdown.totalCostRoubles > 0 && (
+              {endingInfo.stats.max.roubles > 0 && (
                 <div className="flex items-center gap-2 rounded-md bg-muted/50 px-2 py-1.5">
                   <Coins className="h-4 w-4 text-yellow-500" />
                   <div>
                     <p className="text-[10px] text-muted-foreground">Roubles</p>
                     <p className="text-sm font-semibold">
-                      {formatRoubles(breakdown.totalCostRoubles)}
+                      {formatRange(
+                  endingInfo.stats.min.roubles,
+                  endingInfo.stats.max.roubles,
+                  formatRoubles
+                )}
                     </p>
                   </div>
                 </div>
               )}
-              {breakdown.totalCostBTC > 0 && (
+              {endingInfo.stats.max.btc > 0 && (
                 <div className="flex items-center gap-2 rounded-md bg-muted/50 px-2 py-1.5">
                   <Bitcoin className="h-4 w-4 text-orange-500" />
                   <div>
                     <p className="text-[10px] text-muted-foreground">Bitcoin</p>
                     <p className="text-sm font-semibold">
-                      {breakdown.totalCostBTC} BTC
+                      {endingInfo.stats.max.btc} BTC
                     </p>
                   </div>
                 </div>
               )}
-              {breakdown.totalCostUSD > 0 && (
+              {endingInfo.stats.max.usd > 0 && (
                 <div className="flex items-center gap-2 rounded-md bg-muted/50 px-2 py-1.5">
                   <Coins className="h-4 w-4 text-emerald-500" />
                   <div>
                     <p className="text-[10px] text-muted-foreground">USD</p>
                     <p className="text-sm font-semibold">
-                      {formatUSD(breakdown.totalCostUSD)}
+                      {formatRange(
+                  endingInfo.stats.min.usd,
+                  endingInfo.stats.max.usd,
+                  formatUSD
+                )}
                     </p>
                   </div>
                 </div>
@@ -220,7 +245,7 @@ export function EndingFlowView({
                 <div>
                   <p className="text-[10px] text-muted-foreground">Steps</p>
                   <p className="text-sm font-semibold">
-                    {breakdown.steps.length}
+                    {formatRange(endingInfo.stats.min.steps, endingInfo.stats.max.steps, String)}
                   </p>
                 </div>
               </div>

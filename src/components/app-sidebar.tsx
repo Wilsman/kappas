@@ -148,7 +148,9 @@ interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
     | "kappa"
     | "icebreaker";
   onSetViewMode: (mode: AppSidebarProps["viewMode"]) => void;
+  isStorylineFullMap: boolean;
   onOpenStorylineMap: () => void;
+  onOpenStorylineEndings: () => void;
   onSetFocus: (mode: "all" | "kappa") => void;
   focusMode: "all" | "kappa";
   traders: string[];
@@ -199,7 +201,9 @@ interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
 export function AppSidebar({
   viewMode,
   onSetViewMode,
+  isStorylineFullMap,
   onOpenStorylineMap,
+  onOpenStorylineEndings,
   onSetFocus,
   focusMode,
   traders,
@@ -974,7 +978,9 @@ export function AppSidebar({
                       <li>
                         <SidebarMenuSubButton
                           asChild
-                          isActive={viewMode === "storyline-map"}
+                          isActive={
+                            viewMode === "storyline-map" && isStorylineFullMap
+                          }
                         >
                           <button
                             type="button"
@@ -983,6 +989,23 @@ export function AppSidebar({
                           >
                             <Map />
                             <span>Decision map</span>
+                          </button>
+                        </SidebarMenuSubButton>
+                      </li>
+                      <li>
+                        <SidebarMenuSubButton
+                          asChild
+                          isActive={
+                            viewMode === "storyline-map" && !isStorylineFullMap
+                          }
+                        >
+                          <button
+                            type="button"
+                            className="w-full cursor-pointer"
+                            onClick={onOpenStorylineEndings}
+                          >
+                            <Scale />
+                            <span>Compare endings</span>
                           </button>
                         </SidebarMenuSubButton>
                       </li>

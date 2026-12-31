@@ -23,13 +23,22 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   endingInfos,
+  formatRange,
   formatRoubles,
   formatUSD,
   formatHours,
 } from "./endingData";
 import type { EndingInfo } from "./endingData";
+import { RouteFinder } from "./RouteFinder";
+import type { RouteOption, RouteSetup } from "./routeComparison";
+import type { GameMode } from "@/utils/gameMode";
 
 interface EndingSelectorProps {
+  gameMode: GameMode;
+  routeOptions: RouteOption[];
+  routeSetup: RouteSetup;
+  onRouteSetupChange: (setup: RouteSetup) => void;
+  onShowRoute: (option: RouteOption) => void;
   onSelectEnding: (endingId: string) => void;
   onViewFullMap: () => void;
 }
@@ -140,55 +149,71 @@ function EndingCard({
 
       {/* Stats Grid */}
       <div className="grid grid-cols-2 gap-2 mb-4">
-        {ending.totalCraftHours > 0 && (
+        {ending.stats.max.craftHours > 0 && (
           <div className="flex items-center gap-2 rounded-md bg-muted/50 px-2 py-1.5">
             <Wrench className="h-4 w-4 text-cyan-500" />
             <div>
-              <p className="text-[10px] text-muted-foreground">Craft Time</p>
+              <p className="text-[10px] text-muted-foreground">Crafts and builds</p>
               <p className="text-sm font-semibold">
-                {formatHours(ending.totalCraftHours)}
+                {formatRange(
+                  ending.stats.min.craftHours,
+                  ending.stats.max.craftHours,
+                  formatHours
+                )}
               </p>
             </div>
           </div>
         )}
-        {ending.totalTimeGateHours > 0 && (
+        {ending.stats.max.timeGateHours > 0 && (
           <div className="flex items-center gap-2 rounded-md bg-muted/50 px-2 py-1.5">
             <Hourglass className="h-4 w-4 text-rose-500" />
             <div>
               <p className="text-[10px] text-muted-foreground">Time Gates</p>
               <p className="text-sm font-semibold">
-                {formatHours(ending.totalTimeGateHours)}
+                {formatRange(
+                  ending.stats.min.timeGateHours,
+                  ending.stats.max.timeGateHours,
+                  formatHours
+                )}
               </p>
             </div>
           </div>
         )}
-        {ending.totalCostRoubles > 0 && (
+        {ending.stats.max.roubles > 0 && (
           <div className="flex items-center gap-2 rounded-md bg-muted/50 px-2 py-1.5">
             <Coins className="h-4 w-4 text-yellow-500" />
             <div>
               <p className="text-[10px] text-muted-foreground">Roubles</p>
               <p className="text-sm font-semibold">
-                {formatRoubles(ending.totalCostRoubles)}
+                {formatRange(
+                  ending.stats.min.roubles,
+                  ending.stats.max.roubles,
+                  formatRoubles
+                )}
               </p>
             </div>
           </div>
         )}
-        {ending.totalCostBTC > 0 && (
+        {ending.stats.max.btc > 0 && (
           <div className="flex items-center gap-2 rounded-md bg-muted/50 px-2 py-1.5">
             <Bitcoin className="h-4 w-4 text-orange-500" />
             <div>
               <p className="text-[10px] text-muted-foreground">Bitcoin</p>
-              <p className="text-sm font-semibold">{ending.totalCostBTC} BTC</p>
+              <p className="text-sm font-semibold">{ending.stats.max.btc} BTC</p>
             </div>
           </div>
         )}
-        {ending.totalCostUSD > 0 && (
+        {ending.stats.max.usd > 0 && (
           <div className="flex items-center gap-2 rounded-md bg-muted/50 px-2 py-1.5">
             <Coins className="h-4 w-4 text-emerald-500" />
             <div>
               <p className="text-[10px] text-muted-foreground">USD</p>
               <p className="text-sm font-semibold">
-                {formatUSD(ending.totalCostUSD)}
+                {formatRange(
+                  ending.stats.min.usd,
+                  ending.stats.max.usd,
+                  formatUSD
+                )}
               </p>
             </div>
           </div>
@@ -197,7 +222,7 @@ function EndingCard({
           <ListChecks className="h-4 w-4 text-blue-500" />
           <div>
             <p className="text-[10px] text-muted-foreground">Steps</p>
-            <p className="text-sm font-semibold">{ending.totalSteps}</p>
+            <p className="text-sm font-semibold">{formatRange(ending.stats.min.steps, ending.stats.max.steps, String)}</p>
           </div>
         </div>
       </div>
@@ -288,6 +313,11 @@ function EndingCard({
 }
 
 export function EndingSelector({
+  gameMode,
+  routeOptions,
+  routeSetup,
+  onRouteSetupChange,
+  onShowRoute,
   onSelectEnding,
   onViewFullMap,
 }: EndingSelectorProps) {
@@ -364,7 +394,19 @@ export function EndingSelector({
               one to see the detailed path, or view the full map to explore all
               options.
             </p>
+            <Button onClick={onViewFullMap} className="mt-4 gap-2">
+              <Map className="h-4 w-4" />
+              View Full Storyline Map
+            </Button>
           </div>
+
+          <RouteFinder
+            options={routeOptions}
+            setup={routeSetup}
+            gameMode={gameMode}
+            onSetupChange={onRouteSetupChange}
+            onShowRoute={onShowRoute}
+          />
 
           {/* Ending Cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
@@ -376,22 +418,6 @@ export function EndingSelector({
                 onShowRewards={() => setRewardsDialogEnding(ending)}
               />
             ))}
-          </div>
-
-          {/* Full Map Button */}
-          <div className="text-center">
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={onViewFullMap}
-              className="gap-2"
-            >
-              <Map className="h-5 w-5" />
-              View Full Storyline Map
-            </Button>
-            <p className="text-xs text-muted-foreground mt-2">
-              See all paths and endings in one interactive flowchart
-            </p>
           </div>
         </div>
       </div>
