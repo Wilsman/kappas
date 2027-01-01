@@ -909,12 +909,9 @@ export function AppSidebar({
               </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton
-                  tooltip="Lightkeeper access - Coming soon"
+                  tooltip="Lightkeeper access"
                   isActive={viewMode === "lightkeeper"}
-                  aria-disabled="true"
-                  title="Coming soon"
-                  onClick={(e) => e.preventDefault()}
-                  className="cursor-not-allowed opacity-50 aria-disabled:pointer-events-auto"
+                  onClick={() => onSetViewMode("lightkeeper")}
                 >
                   <TowerControl />
                   <span>Lightkeeper access</span>
@@ -922,12 +919,9 @@ export function AppSidebar({
               </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton
-                  tooltip="Icebreaker unlock - Coming soon"
+                  tooltip="Icebreaker unlock"
                   isActive={viewMode === "icebreaker"}
-                  aria-disabled="true"
-                  title="Coming soon"
-                  onClick={(e) => e.preventDefault()}
-                  className="cursor-not-allowed opacity-50 aria-disabled:pointer-events-auto"
+                  onClick={() => onSetViewMode("icebreaker")}
                 >
                   <Ship />
                   <span>Icebreaker Unlock</span>
